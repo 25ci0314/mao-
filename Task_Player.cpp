@@ -1,4 +1,3 @@
-#pragma warning(disable:4996)
 //-------------------------------------------------------------------
 //魔王プレイヤー
 //-------------------------------------------------------------------
@@ -7,95 +6,121 @@
 #include "Task_Board.h"
 #include "Task_Item.h"
 #include "Task_Game.h"
+#include "Task_Enemy.h"
+#include <cmath>
 
 namespace Player
 {
     Resource::WP Resource::instance;
 
     //-------------------------------------------------------------------
-    //リソース初期化
+    //リソースの初期化
     //-------------------------------------------------------------------
     bool Resource::Initialize()
     {
-        this->img = DG::Image::Create("./data/image/player.png");
+        this->img =
+            DG::Image::Create("./data/image/player.png");
 
-        return true;
+        //配達ゲージ画像
+        this->deliveryGaugeImg =
+            DG::Image::Create("./data/image/DeliveryGauge.png");
+
+        return this->img != nullptr;
     }
 
     //-------------------------------------------------------------------
-    //リソース解放
+    //リソースの解放
     //-------------------------------------------------------------------
     bool Resource::Finalize()
     {
         this->img.reset();
+        this->deliveryGaugeImg.reset();
 
         return true;
     }
 
     //-------------------------------------------------------------------
-    //初期化
+    //プレイヤーの初期化
     //-------------------------------------------------------------------
     bool Object::Initialize()
     {
-        __super::Initialize(defGroupName, defName, true);
+        __super::Initialize(
+            defGroupName,
+            defName,
+            true
+        );
 
         this->res = Resource::Create();
 
+        //---------------------------------------------------------------
         //初期位置
-        this->mapX = 3;
-        this->mapY = 2;
+        //---------------------------------------------------------------
 
-        this->posX = 32 + mapX * 32;
-        this->posY = 144 + mapY * 32;
+        mapX = 3;
+        mapY = 2;
 
-        //移動先
-        this->targetX = mapX;
-        this->targetY = mapY;
+        posX = 32.0f + mapX * 32.0f;
+        posY = 144.0f + mapY * 32.0f;
 
-        //移動速度
-        this->speed = 3.0f;
+        targetX = mapX;
+        targetY = mapY;
 
-        //移動状態
-        this->moving = false;
+        moving = false;
 
-        //入力方向
-        this->inputX = 0;
-        this->inputY = 0;
+        inputX = 0;
+        inputY = 0;
 
-        //魔王の向き
-        //0=下 1=左 2=右 3=上
-        this->direction = 0;
+        direction = 0;
 
-        //アニメーション
-        this->animFrame = 0;
-        this->animCnt = 0;
+        animFrame = 0;
+        animCnt = 0;
+
+        //---------------------------------------------------------------
+        //移動モード
+        //---------------------------------------------------------------
+
+        moveMode = MoveMode::Foot;
+
+        Mode_Initialize();
+
+        speed = 3.0f;
+
+        //---------------------------------------------------------------
+        //ドラゴン飛行関係
+        //---------------------------------------------------------------
+
+        flying = false;
+
+        flyTimer = 0;
+        flyCoolTimer = 0;
+
+        //---------------------------------------------------------------
+        //配達時間関係
+        //---------------------------------------------------------------
+
+        delivering = false;
+
+        deliveryTimer = 0;
+
+        deliveringNumber = 0;
 
         //---------------------------------------------------------------
         //荷物の初期化
         //---------------------------------------------------------------
 
-        //最初は荷物を持っていない
-        this->hasPackage = false;
-
-        //荷物の価値
-        this->packageValue = 0;
-
-        //荷物の番号
-        this->packageNumber = 0;
-
-        //荷物の配達先
-        this->packageDeliveryX = -1;
-        this->packageDeliveryY = -1;
+        ClearPackage(0);
+        ClearPackage(1);
 
         //---------------------------------------------------------------
-        //荷物の追従関係の初期化
+        //荷物の追従位置
         //---------------------------------------------------------------
 
-        //荷物の描画座標
-        this->packagePosX = posX;
-        this->packagePosY = posY;
+        packagePosX = posX;
+        packagePosY = posY;
 
-        //魔王の移動経路を初期化
+        packagePosX2 = posX;
+        packagePosY2 = posY;
+
         for (int i = 0; i < FOLLOW_MAX; i++)
         {
             followX[i] = posX;
@@ -106,23 +131,210 @@ namespace Player
         //荷物の再取得防止
         //---------------------------------------------------------------
 
-        this->dropLock = false;
+        dropLock = false;
 
-        this->dropX = -1;
-        this->dropY = -1;
+        dropX = -1;
+        dropY = -1;
 
-        //描画優先度
-        this->render2D_Priority[1] = 1.0f;
+        //---------------------------------------------------------------
+        //被弾関係
+        //---------------------------------------------------------------
+
+        damageSpeedTimer = 0;
+
+        UpdateSpeed();
+
+        //---------------------------------------------------------------
+        //描画優先順位
+        //---------------------------------------------------------------
+
+        render2D_Priority[1] = 1.0f;
 
         return true;
     }
 
     //-------------------------------------------------------------------
-    //更新
+    //ゲームモードを取得
     //-------------------------------------------------------------------
-    void Object::UpDate()
+    void Object::Mode_Initialize()
     {
-        //マップタスクを取得
+        auto game = ge->GetTask<Game::Object>(
+            Game::defGroupName,
+            Game::defName
+        );
+
+        if (game == nullptr)
+        {
+            moveMode = MoveMode::Foot;
+
+            return;
+        }
+
+        //馬車モード
+        if (game->IsHorseMode())
+        {
+            moveMode = MoveMode::Horse;
+        }
+        //ドラゴンモード
+        else if (game->IsDoragonMode())
+        {
+            moveMode = MoveMode::Doragon;
+        }
+        //徒歩モード
+        else
+        {
+            moveMode = MoveMode::Foot;
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //馬車モードか
+    //-------------------------------------------------------------------
+    bool Object::IsHorseMode()
+    {
+        return moveMode == MoveMode::Horse;
+    }
+
+    //-------------------------------------------------------------------
+    //ドラゴンモードか
+    //-------------------------------------------------------------------
+    bool Object::IsDoragonMode()
+    {
+        return moveMode == MoveMode::Doragon;
+    }
+
+    //-------------------------------------------------------------------
+    //移動速度の更新
+    //-------------------------------------------------------------------
+    void Object::UpdateSpeed()
+    {
+        //馬車モード
+        if (IsHorseMode())
+        {
+            //荷物を2個持っている場合
+            if (hasPackage && hasPackage2)
+            {
+                speed = 2.0f;
+            }
+            else
+            {
+                speed = 2.5f;
+            }
+        }
+        //徒歩・ドラゴンモード
+        else
+        {
+            speed = 3.0f;
+        }
+
+        //被弾後は一時的に移動速度を上げる
+        if (damageSpeedTimer > 0)
+        {
+            speed += 1.0f;
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //指定したマスへ移動できるか
+    //-------------------------------------------------------------------
+    bool Object::CanMoveTo(int x, int y)
+    {
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName,
+            Board::defName
+        );
+
+        if (board == nullptr)
+        {
+            return false;
+        }
+
+        //マップの外側には移動できない
+        if (x <= 0 || x >= Board::Object::MAP_W - 1)
+        {
+            return false;
+        }
+
+        if (y <= 0 || y >= Board::Object::MAP_H - 1)
+        {
+            return false;
+        }
+
+        //飛行中は壁や家を通過できる
+        if (flying)
+        {
+            return true;
+        }
+
+        return !board->IsWall(x, y);
+    }
+
+    //-------------------------------------------------------------------
+    //飛行開始
+    //-------------------------------------------------------------------
+    void Object::StartFly()
+    {
+        //ドラゴンモード以外では飛行できない
+        if (!IsDoragonMode())
+        {
+            return;
+        }
+
+        //すでに飛行中
+        if (flying)
+        {
+            return;
+        }
+
+        //クールタイム中
+        if (flyCoolTimer > 0)
+        {
+            return;
+        }
+
+        //配達中の場合はキャンセル
+        CancelDelivery();
+
+        flying = true;
+
+        //飛行時間5秒
+        flyTimer = 300;
+    }
+
+    //-------------------------------------------------------------------
+    //飛行時間の更新
+    //-------------------------------------------------------------------
+    void Object::UpdateFly()
+    {
+        //飛行中
+        if (flying)
+        {
+            if (flyTimer > 0)
+            {
+                flyTimer--;
+            }
+
+            //飛行時間終了
+            if (flyTimer <= 0)
+            {
+                EndFly();
+            }
+        }
+        //地上にいる場合
+        else
+        {
+            if (flyCoolTimer > 0)
+            {
+                flyCoolTimer--;
+            }
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //飛行終了
+    //-------------------------------------------------------------------
+    void Object::EndFly()
+    {
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
@@ -133,215 +345,450 @@ namespace Player
             return;
         }
 
+        //現在の表示位置に最も近い通路を探す
+        int bestX = mapX;
+        int bestY = mapY;
+
+        float bestDistance = 1000000000.0f;
+
+        bool found = false;
+
+        for (int y = 1;
+            y < Board::Object::MAP_H - 1;
+            y++)
+        {
+            for (int x = 1;
+                x < Board::Object::MAP_W - 1;
+                x++)
+            {
+                //壁や家には着地できない
+                if (board->IsWall(x, y))
+                {
+                    continue;
+                }
+
+                float px =
+                    board->boardX + x * board->cellSize;
+
+                float py =
+                    board->boardY + y * board->cellSize;
+
+                float dx = px - posX;
+                float dy = py - posY;
+
+                float distance = dx * dx + dy * dy;
+
+                //現在位置に近い通路を記録
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+
+                    bestX = x;
+                    bestY = y;
+
+                    found = true;
+                }
+            }
+        }
+
+        //着地できる通路がない場合
+        if (!found)
+        {
+            return;
+        }
+
         //---------------------------------------------------------------
-        //入力取得
+        //着地処理
         //---------------------------------------------------------------
+
+        mapX = bestX;
+        mapY = bestY;
+
+        targetX = mapX;
+        targetY = mapY;
+
+        posX =
+            board->boardX + mapX * board->cellSize;
+
+        posY =
+            board->boardY + mapY * board->cellSize;
+
+        moving = false;
+
+        flying = false;
+
+        flyTimer = 0;
+
+        //着地後からクールタイム開始（30秒）
+        flyCoolTimer = 1800;
+
+        //---------------------------------------------------------------
+        //荷物の追従位置を修正
+        //---------------------------------------------------------------
+
+        for (int i = 0; i < FOLLOW_MAX; i++)
+        {
+            followX[i] = posX;
+            followY[i] = posY;
+        }
+
+        packagePosX = posX;
+        packagePosY = posY;
+
+        packagePosX2 = posX;
+        packagePosY2 = posY;
+    }
+
+    //-------------------------------------------------------------------
+    //飛行中か
+    //-------------------------------------------------------------------
+    bool Object::IsFlying()
+    {
+        return flying;
+    }
+
+    //-------------------------------------------------------------------
+    //毎フレーム更新
+    //-------------------------------------------------------------------
+    void Object::UpDate()
+    {
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName,
+            Board::defName
+        );
+
+        auto game = ge->GetTask<Game::Object>(
+            Game::defGroupName,
+            Game::defName
+        );
+
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
+        if (board == nullptr)
+        {
+            return;
+        }
+
+        //ゲーム終了後は操作しない
+        if (game != nullptr && game->gameEnd)
+        {
+            CancelDelivery();
+
+            return;
+        }
+
         auto inp = ge->in1->GetState();
 
         //---------------------------------------------------------------
-        //荷物操作
+        //飛行関係
         //---------------------------------------------------------------
 
-        //荷物を持っている場合
-        if (hasPackage)
+        UpdateFly();
+
+        //B2ボタンで飛行開始
+        if (inp.B2.down)
         {
-            //B1ボタンで荷物を置く、または配達する
-            if (inp.B1.down && !moving)
+            StartFly();
+        }
+
+        //---------------------------------------------------------------
+        //被弾後の速度上昇時間
+        //---------------------------------------------------------------
+
+        if (damageSpeedTimer > 0)
+        {
+            damageSpeedTimer--;
+        }
+
+        UpdateSpeed();
+
+        //---------------------------------------------------------------
+        //停止アイテム
+        //---------------------------------------------------------------
+
+        bool stopped = false;
+
+        if (item != nullptr)
+        {
+            if (item->IsStopped() && !flying)
             {
-                PackageControl();
+                stopped = true;
             }
         }
 
         //---------------------------------------------------------------
-        //移動入力
+        //停止アイテム使用中以外
         //---------------------------------------------------------------
 
-        //左
-        if (inp.LStick.BL.on)
+        if (!stopped)
         {
-            inputX = -1;
-            inputY = 0;
-        }
-        //右
-        else if (inp.LStick.BR.on)
-        {
-            inputX = 1;
-            inputY = 0;
-        }
-        //上
-        else if (inp.LStick.BU.on)
-        {
-            inputX = 0;
-            inputY = -1;
-        }
-        //下
-        else if (inp.LStick.BD.on)
-        {
-            inputX = 0;
-            inputY = 1;
-        }
-
-        //---------------------------------------------------------------
-        //移動していない場合
-        //---------------------------------------------------------------
-        if (moving == false)
-        {
-            //向きを変更
-            if (inputX == -1)
-            {
-                direction = 1;
-            }
-            else if (inputX == 1)
-            {
-                direction = 2;
-            }
-            else if (inputY == -1)
-            {
-                direction = 3;
-            }
-            else if (inputY == 1)
-            {
-                direction = 0;
-            }
-
-            //次のマス
-            int nextX = mapX + inputX;
-            int nextY = mapY + inputY;
-
-            //入力があり、壁がなければ移動
-            if ((inputX != 0 || inputY != 0) &&
-                board->IsWall(nextX, nextY) == false)
-            {
-                targetX = nextX;
-                targetY = nextY;
-
-                moving = true;
-            }
-        }
-
-        //---------------------------------------------------------------
-        //移動中
-        //---------------------------------------------------------------
-        if (moving == true)
-        {
-            //移動先の画面座標
-            float goalX =
-                board->boardX + targetX * board->cellSize;
-
-            float goalY =
-                board->boardY + targetY * board->cellSize;
-
             //-----------------------------------------------------------
-            //X方向移動
+            //荷物操作
             //-----------------------------------------------------------
-            if (posX < goalX)
-            {
-                posX += speed;
 
-                if (posX > goalX)
+            //飛行中・移動中・配達中は荷物を操作できない
+            if (!flying && !moving && !delivering)
+            {
+                if (inp.B1.down)
                 {
-                    posX = goalX;
+                    PackageControl();
                 }
             }
-            else if (posX > goalX)
-            {
-                posX -= speed;
 
+            //-----------------------------------------------------------
+            //移動入力
+            //-----------------------------------------------------------
+
+            //左
+            if (inp.LStick.BL.on)
+            {
+                inputX = -1;
+                inputY = 0;
+            }
+            //右
+            else if (inp.LStick.BR.on)
+            {
+                inputX = 1;
+                inputY = 0;
+            }
+            //上
+            else if (inp.LStick.BU.on)
+            {
+                inputX = 0;
+                inputY = -1;
+            }
+            //下
+            else if (inp.LStick.BD.on)
+            {
+                inputX = 0;
+                inputY = 1;
+            }
+
+            //-----------------------------------------------------------
+            //次の移動先を決定
+            //-----------------------------------------------------------
+
+            if (!moving)
+            {
+                //下向き
+                if (inputY == 1)
+                {
+                    direction = 0;
+                }
+                //左向き
+                else if (inputX == -1)
+                {
+                    direction = 1;
+                }
+                //右向き
+                else if (inputX == 1)
+                {
+                    direction = 2;
+                }
+                //上向き
+                else if (inputY == -1)
+                {
+                    direction = 3;
+                }
+
+                int nx = mapX + inputX;
+                int ny = mapY + inputY;
+
+                if (inputX != 0 || inputY != 0)
+                {
+                    if (CanMoveTo(nx, ny))
+                    {
+                        //移動を開始したら配達キャンセル
+                        CancelDelivery();
+
+                        targetX = nx;
+                        targetY = ny;
+
+                        moving = true;
+                    }
+                }
+            }
+
+            //-----------------------------------------------------------
+            //移動処理
+            //-----------------------------------------------------------
+
+            if (moving)
+            {
+                float goalX =
+                    board->boardX +
+                    targetX * board->cellSize;
+
+                float goalY =
+                    board->boardY +
+                    targetY * board->cellSize;
+
+                //右移動
                 if (posX < goalX)
                 {
-                    posX = goalX;
+                    posX += speed;
+
+                    if (posX > goalX)
+                    {
+                        posX = goalX;
+                    }
                 }
-            }
-
-            //-----------------------------------------------------------
-            //Y方向移動
-            //-----------------------------------------------------------
-            if (posY < goalY)
-            {
-                posY += speed;
-
-                if (posY > goalY)
+                //左移動
+                else if (posX > goalX)
                 {
-                    posY = goalY;
-                }
-            }
-            else if (posY > goalY)
-            {
-                posY -= speed;
+                    posX -= speed;
 
+                    if (posX < goalX)
+                    {
+                        posX = goalX;
+                    }
+                }
+
+                //下移動
                 if (posY < goalY)
                 {
-                    posY = goalY;
+                    posY += speed;
+
+                    if (posY > goalY)
+                    {
+                        posY = goalY;
+                    }
+                }
+                //上移動
+                else if (posY > goalY)
+                {
+                    posY -= speed;
+
+                    if (posY < goalY)
+                    {
+                        posY = goalY;
+                    }
+                }
+
+                //次のマスに到着
+                if (posX == goalX && posY == goalY)
+                {
+                    mapX = targetX;
+                    mapY = targetY;
+
+                    moving = false;
                 }
             }
 
             //-----------------------------------------------------------
-            //目的地に到着
+            //置いた荷物の再取得防止
             //-----------------------------------------------------------
-            if (posX == goalX && posY == goalY)
-            {
-                mapX = targetX;
-                mapY = targetY;
 
-                moving = false;
+            if (dropLock)
+            {
+                if (mapX != dropX || mapY != dropY)
+                {
+                    dropLock = false;
+                }
+            }
+
+            //-----------------------------------------------------------
+            //荷物取得
+            //-----------------------------------------------------------
+
+            if (!flying && !dropLock)
+            {
+                if (GetPackageCount() < GetMaxPackage())
+                {
+                    PickupPackage();
+                }
+            }
+
+            //-----------------------------------------------------------
+            //荷物の追従
+            //-----------------------------------------------------------
+
+            PackageFollow();
+        }
+
+        //---------------------------------------------------------------
+        //勇者の攻撃判定
+        //---------------------------------------------------------------
+
+        auto enemy = ge->GetTask<Enemy::Object>(
+            Enemy::defGroupName,
+            Enemy::defName
+        );
+
+        if (enemy != nullptr)
+        {
+            if (enemy->CheckAttackHit(
+                posX,
+                posY,
+                IsFlying()
+            ))
+            {
+                bool powerUp = false;
+
+                if (item != nullptr)
+                {
+                    powerUp = item->IsPowerUp();
+                }
+
+                TakeDamage(powerUp);
             }
         }
 
         //---------------------------------------------------------------
-        //荷物の再取得防止
+        //爆弾の判定
         //---------------------------------------------------------------
 
-        //荷物を置いた直後の場合
-        if (dropLock)
+        if (item != nullptr)
         {
-            //荷物を置いたマスから離れた場合
-            if (mapX != dropX || mapY != dropY)
+            if (item->CheckBombExplosion(mapX, mapY))
             {
-                //再び荷物を拾えるようにする
-                dropLock = false;
-
-                dropX = -1;
-                dropY = -1;
+                if (!flying)
+                {
+                    TakeDamage(item->IsPowerUp());
+                }
             }
         }
 
         //---------------------------------------------------------------
-        //荷物の自動取得
+        //配達時間の更新
         //---------------------------------------------------------------
 
-        //荷物を持っていない場合
-        if (!hasPackage && !dropLock)
+        //攻撃判定の後に配達を処理する
+        UpdateDelivery();
+
+        //---------------------------------------------------------------
+        //停止中はアニメーションを止める
+        //---------------------------------------------------------------
+
+        if (stopped)
         {
-            //荷物との接触を確認する
-            PickupPackage();
+            animCnt = 0;
+            animFrame = 0;
+
+            return;
         }
 
         //---------------------------------------------------------------
-        //荷物の追従処理
-        //---------------------------------------------------------------
-        PackageFollow();
-
-        //---------------------------------------------------------------
-        //歩行アニメーション
+        //アニメーション
         //---------------------------------------------------------------
 
-        //次のマスへ進めるか確認
         bool canContinue = false;
 
         if (inputX != 0 || inputY != 0)
         {
-            int nextX = mapX + inputX;
-            int nextY = mapY + inputY;
-
-            canContinue = !board->IsWall(nextX, nextY);
+            canContinue = CanMoveTo(
+                mapX + inputX,
+                mapY + inputY
+            );
         }
 
-        //移動中、または次のマスへ進める場合
         if (moving || canContinue)
         {
             animCnt++;
 
-            //3フレームごとに切り替え
             if (animCnt >= 3)
             {
                 animCnt = 0;
@@ -356,96 +803,206 @@ namespace Player
         }
         else
         {
-            animFrame = 0;
             animCnt = 0;
+            animFrame = 0;
         }
     }
 
     //-------------------------------------------------------------------
-    //荷物の追従処理
+    //持っている荷物の数
     //-------------------------------------------------------------------
-    void Object::PackageFollow()
+    int Object::GetPackageCount()
     {
-        //魔王が移動した場合だけ経路を記録する
-        //停止中に荷物が魔王と重ならないようにする
-        if (followX[0] != posX ||
-            followY[0] != posY)
-        {
-            //-----------------------------------------------------------
-            //過去の移動座標を後ろへずらす
-            //-----------------------------------------------------------
-            for (int i = FOLLOW_MAX - 1; i > 0; i--)
-            {
-                followX[i] = followX[i - 1];
-                followY[i] = followY[i - 1];
-            }
+        int count = 0;
 
-            //-----------------------------------------------------------
-            //現在の魔王の座標を記録
-            //-----------------------------------------------------------
-            followX[0] = posX;
-            followY[0] = posY;
-        }
-
-        //---------------------------------------------------------------
-        //荷物を持っている場合
-        //---------------------------------------------------------------
         if (hasPackage)
         {
-            //魔王が少し前に通った座標を荷物の座標にする
-            packagePosX = followX[FOLLOW_MAX - 1];
-            packagePosY = followY[FOLLOW_MAX - 1];
+            count++;
+        }
+
+        if (hasPackage2)
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    //-------------------------------------------------------------------
+    //最大荷物数
+    //-------------------------------------------------------------------
+    int Object::GetMaxPackage()
+    {
+        //馬車は2個まで持てる
+        if (IsHorseMode())
+        {
+            return 2;
+        }
+
+        //徒歩・ドラゴンは1個まで
+        return 1;
+    }
+
+    //-------------------------------------------------------------------
+    //指定した番号の荷物を持っているか
+    //-------------------------------------------------------------------
+    bool Object::HasPackageNumber(int number)
+    {
+        //1個目の荷物
+        if (hasPackage && packageNumber == number)
+        {
+            return true;
+        }
+
+        //2個目の荷物
+        if (hasPackage2 && packageNumber2 == number)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    //-------------------------------------------------------------------
+    //指定した配達先の荷物を持っているか
+    //-------------------------------------------------------------------
+    bool Object::HasDeliveryPoint(int x, int y)
+    {
+        //1個目の荷物
+        if (hasPackage)
+        {
+            if (packageDeliveryX == x &&
+                packageDeliveryY == y)
+            {
+                return true;
+            }
+        }
+
+        //2個目の荷物
+        if (hasPackage2)
+        {
+            if (packageDeliveryX2 == x &&
+                packageDeliveryY2 == y)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    //-------------------------------------------------------------------
+    //荷物の情報を消す
+    //-------------------------------------------------------------------
+    void Object::ClearPackage(int slot)
+    {
+        //1個目の荷物
+        if (slot == 0)
+        {
+            hasPackage = false;
+
+            packageValue = 0;
+            packageNumber = 0;
+
+            packageDeliveryX = -1;
+            packageDeliveryY = -1;
+
+            packagePosX = posX;
+            packagePosY = posY;
+        }
+        //2個目の荷物
+        else if (slot == 1)
+        {
+            hasPackage2 = false;
+
+            packageValue2 = 0;
+            packageNumber2 = 0;
+
+            packageDeliveryX2 = -1;
+            packageDeliveryY2 = -1;
+
+            packagePosX2 = posX;
+            packagePosY2 = posY;
         }
     }
 
     //-------------------------------------------------------------------
-    //荷物操作
+    //荷物を整理
+    //-------------------------------------------------------------------
+    void Object::SortPackage()
+    {
+        //1個目がなくなった場合
+        //2個目を1個目に移動する
+        if (!hasPackage && hasPackage2)
+        {
+            hasPackage = true;
+
+            packageValue = packageValue2;
+            packageNumber = packageNumber2;
+
+            packageDeliveryX = packageDeliveryX2;
+            packageDeliveryY = packageDeliveryY2;
+
+            packagePosX = packagePosX2;
+            packagePosY = packagePosY2;
+
+            ClearPackage(1);
+        }
+
+        UpdateSpeed();
+    }
+
+    //-------------------------------------------------------------------
+    //荷物の操作
     //-------------------------------------------------------------------
     void Object::PackageControl()
     {
-        //荷物を持っていない場合は何もしない
-        if (!hasPackage)
+        //飛行中・配達中は操作できない
+        if (flying || delivering)
         {
             return;
         }
 
-        //正しい配達先にいる場合
+        //荷物を持っていない場合
+        if (GetPackageCount() <= 0)
+        {
+            return;
+        }
+
+        //持っている荷物の配達先なら配達開始
         if (IsDeliveryPoint())
         {
-            //荷物を配達する
-            DeliveryPackage();
+            StartDelivery();
         }
+        //配達先ではない場合は荷物を置く
         else
         {
-            //荷物を足元に置く
             DropPackage();
         }
     }
 
     //-------------------------------------------------------------------
-    //荷物を拾う
+    //荷物取得
     //-------------------------------------------------------------------
     void Object::PickupPackage()
     {
-        //すでに荷物を持っている場合は拾わない
-        if (hasPackage)
+        //飛行中は荷物を取得できない
+        if (flying)
         {
             return;
         }
 
-        //荷物を置いた直後は拾わない
-        if (dropLock)
+        //最大数まで持っている場合
+        if (GetPackageCount() >= GetMaxPackage())
         {
             return;
         }
 
-        //アイテムタスクを取得
         auto item = ge->GetTask<Item::Object>(
             Item::defGroupName,
             Item::defName
         );
 
-        //マップタスクを取得
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
@@ -456,92 +1013,91 @@ namespace Player
             return;
         }
 
-        //---------------------------------------------------------------
-        //魔王の中心座標
-        //---------------------------------------------------------------
-        float playerCenterX = posX + board->cellSize / 2.0f;
-        float playerCenterY = posY + board->cellSize / 2.0f;
-
-        //---------------------------------------------------------------
-        //マップ上の荷物を探す
-        //---------------------------------------------------------------
         for (int i = 0; i < Item::Object::MAX_ITEMS; i++)
         {
-            //存在している荷物か確認
-            //勇者専用アイテムは拾わない
-            if (item->items[i].active &&
-                item->items[i].type == Item::Item_Package)
+            auto& data = item->items[i];
+
+            //使用されていないアイテム
+            if (!data.active)
             {
-                //-------------------------------------------------------
-                //荷物の画面座標
-                //-------------------------------------------------------
-                float itemX =
-                    board->boardX +
-                    item->items[i].mapX * board->cellSize;
+                continue;
+            }
 
-                float itemY =
-                    board->boardY +
-                    item->items[i].mapY * board->cellSize;
+            //荷物以外のアイテム
+            if (data.type != Item::Item_Package)
+            {
+                continue;
+            }
 
-                //荷物の中心座標
-                float itemCenterX =
-                    itemX + board->cellSize / 2.0f;
+            float px =
+                board->boardX +
+                data.mapX * board->cellSize;
 
-                float itemCenterY =
-                    itemY + board->cellSize / 2.0f;
+            float py =
+                board->boardY +
+                data.mapY * board->cellSize;
 
-                //-------------------------------------------------------
-                //魔王と荷物の距離
-                //-------------------------------------------------------
-                float dx = playerCenterX - itemCenterX;
-                float dy = playerCenterY - itemCenterY;
+            float dx = px - posX;
+            float dy = py - posY;
 
-                //接触判定の範囲
-                float hitRange = 20.0f;
+            //20ピクセル以内で取得
+            if (dx * dx + dy * dy > 20.0f * 20.0f)
+            {
+                continue;
+            }
 
-                //-------------------------------------------------------
-                //魔王と荷物が接触した場合
-                //-------------------------------------------------------
-                if (dx * dx + dy * dy <= hitRange * hitRange)
+            //-----------------------------------------------------------
+            //1個目の荷物
+            //-----------------------------------------------------------
+
+            if (!hasPackage)
+            {
+                hasPackage = true;
+
+                packageValue = data.value;
+                packageNumber = data.number;
+
+                packageDeliveryX = data.deliveryX;
+                packageDeliveryY = data.deliveryY;
+
+                packagePosX = posX;
+                packagePosY = posY;
+
+                for (int j = 0; j < FOLLOW_MAX; j++)
                 {
-                    //荷物を持つ
-                    hasPackage = true;
-
-                    //荷物の価値を取得
-                    packageValue = item->items[i].value;
-
-                    //荷物の番号を取得
-                    packageNumber = item->items[i].number;
-
-                    //荷物の配達先を取得
-                    packageDeliveryX =
-                        item->items[i].deliveryX;
-
-                    packageDeliveryY =
-                        item->items[i].deliveryY;
-
-                    //---------------------------------------------------
-                    //荷物の追従座標を初期化
-                    //---------------------------------------------------
-
-                    //魔王の現在位置から追従を開始する
-                    packagePosX = posX;
-                    packagePosY = posY;
-
-                    //移動経路を初期化
-                    for (int j = 0; j < FOLLOW_MAX; j++)
-                    {
-                        followX[j] = posX;
-                        followY[j] = posY;
-                    }
-
-                    //マップ上から荷物を消す
-                    item->items[i].active = false;
-
-                    //荷物は1個しか持てないため終了
-                    return;
+                    followX[j] = posX;
+                    followY[j] = posY;
                 }
             }
+
+            //-----------------------------------------------------------
+            //2個目の荷物
+            //-----------------------------------------------------------
+
+            else if (IsHorseMode() && !hasPackage2)
+            {
+                hasPackage2 = true;
+
+                packageValue2 = data.value;
+                packageNumber2 = data.number;
+
+                packageDeliveryX2 = data.deliveryX;
+                packageDeliveryY2 = data.deliveryY;
+
+                packagePosX2 = followX[FOLLOW_MAX - 1];
+                packagePosY2 = followY[FOLLOW_MAX - 1];
+            }
+            else
+            {
+                return;
+            }
+
+            //マップ上の荷物を消す
+            data.active = false;
+
+            UpdateSpeed();
+
+            return;
         }
     }
 
@@ -550,13 +1106,18 @@ namespace Player
     //-------------------------------------------------------------------
     void Object::DropPackage()
     {
-        //荷物を持っていない場合
-        if (!hasPackage)
+        //飛行中・移動中・配達中は置けない
+        if (flying || moving || delivering)
         {
             return;
         }
 
-        //アイテムタスクを取得
+        //荷物を持っていない場合
+        if (GetPackageCount() <= 0)
+        {
+            return;
+        }
+
         auto item = ge->GetTask<Item::Object>(
             Item::defGroupName,
             Item::defName
@@ -567,81 +1128,193 @@ namespace Player
             return;
         }
 
-        //現在のマスに荷物を置けるか確認
-        //ほかのアイテムがある場合は置かない
+        //現在のマスに荷物を置けるか
         if (!item->CanSpawn(mapX, mapY))
         {
             return;
         }
 
-        //---------------------------------------------------------------
-        //空いているアイテム配列を探す
-        //---------------------------------------------------------------
         for (int i = 0; i < Item::Object::MAX_ITEMS; i++)
         {
-            if (!item->items[i].active)
+            auto& data = item->items[i];
+
+            if (data.active)
             {
-                //アイテムの種類を荷物にする
-                item->items[i].type = Item::Item_Package;
-
-                //魔王の現在位置に荷物を置く
-                item->items[i].mapX = mapX;
-                item->items[i].mapY = mapY;
-
-                //荷物の価値を維持する
-                item->items[i].value = packageValue;
-
-                //荷物の番号を維持する
-                item->items[i].number = packageNumber;
-
-                //荷物の配達先を維持する
-                item->items[i].deliveryX = packageDeliveryX;
-                item->items[i].deliveryY = packageDeliveryY;
-
-                //マップ上に荷物を表示する
-                item->items[i].active = true;
-
-                //-------------------------------------------------------
-                //荷物の再取得防止
-                //-------------------------------------------------------
-
-                //置いた直後に拾わないようにする
-                dropLock = true;
-
-                //荷物を置いたマスを記録
-                dropX = mapX;
-                dropY = mapY;
-
-                //-------------------------------------------------------
-                //魔王が持っている荷物の情報をリセット
-                //-------------------------------------------------------
-
-                //荷物を手放す
-                hasPackage = false;
-
-                //荷物の価値をリセット
-                packageValue = 0;
-
-                //荷物の番号をリセット
-                packageNumber = 0;
-
-                //荷物の配達先をリセット
-                packageDeliveryX = -1;
-                packageDeliveryY = -1;
-
-                return;
+                continue;
             }
+
+            data.type = Item::Item_Package;
+
+            data.mapX = mapX;
+            data.mapY = mapY;
+
+            //-----------------------------------------------------------
+            //2個持っている場合は後ろの荷物を置く
+            //-----------------------------------------------------------
+
+            if (hasPackage2)
+            {
+                data.value = packageValue2;
+                data.number = packageNumber2;
+
+                data.deliveryX = packageDeliveryX2;
+                data.deliveryY = packageDeliveryY2;
+
+                ClearPackage(1);
+            }
+            else
+            {
+                data.value = packageValue;
+                data.number = packageNumber;
+
+                data.deliveryX = packageDeliveryX;
+                data.deliveryY = packageDeliveryY;
+
+                ClearPackage(0);
+            }
+
+            data.active = true;
+
+            //-----------------------------------------------------------
+            //すぐに拾い直さないようにする
+            //-----------------------------------------------------------
+
+            dropLock = true;
+
+            dropX = mapX;
+            dropY = mapY;
+
+            SortPackage();
+
+            return;
         }
     }
 
     //-------------------------------------------------------------------
-    //正しい配達先か確認する
+    //配達先か確認
     //-------------------------------------------------------------------
     bool Object::IsDeliveryPoint()
     {
-        return hasPackage &&
+        return HasDeliveryPoint(mapX, mapY);
+    }
+
+    //-------------------------------------------------------------------
+    //配達開始
+    //-------------------------------------------------------------------
+    void Object::StartDelivery()
+    {
+        //飛行中・移動中・配達中は開始できない
+        if (flying || moving || delivering)
+        {
+            return;
+        }
+
+        //1個目の荷物の配達先と一致
+        if (hasPackage &&
             mapX == packageDeliveryX &&
-            mapY == packageDeliveryY;
+            mapY == packageDeliveryY)
+        {
+            deliveringNumber = packageNumber;
+        }
+
+        //2個目の荷物の配達先と一致
+        else if (hasPackage2 &&
+            mapX == packageDeliveryX2 &&
+            mapY == packageDeliveryY2)
+        {
+            deliveringNumber = packageNumber2;
+        }
+        else
+        {
+            return;
+        }
+
+        //配達開始
+        delivering = true;
+
+        deliveryTimer = 0;
+
+        //以前の移動方向をリセット
+        inputX = 0;
+        inputY = 0;
+
+        animCnt = 0;
+        animFrame = 0;
+    }
+
+    //-------------------------------------------------------------------
+    //配達時間の更新
+    //-------------------------------------------------------------------
+    void Object::UpdateDelivery()
+    {
+        //配達中以外は処理しない
+        if (!delivering)
+        {
+            return;
+        }
+
+        //移動中・飛行中はキャンセル
+        if (moving || flying)
+        {
+            CancelDelivery();
+
+            return;
+        }
+
+        //配達対象の荷物がなくなった場合
+        if (!HasPackageNumber(deliveringNumber))
+        {
+            CancelDelivery();
+
+            return;
+        }
+
+        //配達対象の荷物と配達先を確認
+        bool valid = false;
+
+        if (hasPackage &&
+            packageNumber == deliveringNumber &&
+            mapX == packageDeliveryX &&
+            mapY == packageDeliveryY)
+        {
+            valid = true;
+        }
+
+        if (hasPackage2 &&
+            packageNumber2 == deliveringNumber &&
+            mapX == packageDeliveryX2 &&
+            mapY == packageDeliveryY2)
+        {
+            valid = true;
+        }
+
+        if (!valid)
+        {
+            CancelDelivery();
+
+            return;
+        }
+
+        //配達時間を進める
+        deliveryTimer++;
+
+        //120フレームで配達完了
+        if (deliveryTimer >= 120)
+        {
+            DeliveryPackage();
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //配達キャンセル
+    //-------------------------------------------------------------------
+    void Object::CancelDelivery()
+    {
+        delivering = false;
+
+        deliveryTimer = 0;
+
+        deliveringNumber = 0;
     }
 
     //-------------------------------------------------------------------
@@ -649,19 +1322,25 @@ namespace Player
     //-------------------------------------------------------------------
     void Object::DeliveryPackage()
     {
-        //正しい配達先でなければ配達しない
-        if (!IsDeliveryPoint())
+        //2秒経過していない場合は配達しない
+        if (!delivering || deliveryTimer < 120)
         {
             return;
         }
 
-        //ゲーム本編タスクを取得
+        //飛行中・移動中は配達できない
+        if (flying || moving)
+        {
+            CancelDelivery();
+
+            return;
+        }
+
         auto game = ge->GetTask<Game::Object>(
             Game::defGroupName,
             Game::defName
         );
 
-        //アイテムタスクを取得
         auto item = ge->GetTask<Item::Object>(
             Item::defGroupName,
             Item::defName
@@ -669,91 +1348,317 @@ namespace Player
 
         if (game == nullptr || item == nullptr)
         {
+            CancelDelivery();
+
+            return;
+        }
+
+        if (game->gameEnd)
+        {
+            CancelDelivery();
+
             return;
         }
 
         //---------------------------------------------------------------
-        //配達報酬
+        //1個目の荷物の配達先と一致
         //---------------------------------------------------------------
 
-        //残りの価値を所持金に加算する
-        game->money += packageValue;
+        if (hasPackage &&
+            packageNumber == deliveringNumber &&
+            mapX == packageDeliveryX &&
+            mapY == packageDeliveryY)
+        {
+            //現在の荷物の価値を所持金に加算
+            game->money += packageValue;
+
+            //荷物を消す
+            ClearPackage(0);
+
+            //荷物の消滅数を増やす
+            item->RemovePackage();
+
+            //残りの荷物を整理
+            SortPackage();
+
+            //配達状態をリセット
+            CancelDelivery();
+
+            return;
+        }
 
         //---------------------------------------------------------------
-        //配達した荷物の情報をリセット
+        //2個目の荷物の配達先と一致
         //---------------------------------------------------------------
 
-        hasPackage = false;
+        if (hasPackage2 &&
+            packageNumber2 == deliveringNumber &&
+            mapX == packageDeliveryX2 &&
+            mapY == packageDeliveryY2)
+        {
+            //現在の荷物の価値を所持金に加算
+            game->money += packageValue2;
 
-        packageNumber = 0;
-        packageValue = 0;
+            //荷物を消す
+            ClearPackage(1);
 
-        packageDeliveryX = -1;
-        packageDeliveryY = -1;
+            //荷物の消滅数を増やす
+            item->RemovePackage();
 
-        //配達された荷物の数を加算する
-        item->RemovePackage();
+            //残りの荷物を整理
+            SortPackage();
+
+            //配達状態をリセット
+            CancelDelivery();
+
+            return;
+        }
+
+        CancelDelivery();
     }
 
     //-------------------------------------------------------------------
-    //攻撃によって荷物の価値を減らす
+    //荷物にダメージを与える
     //-------------------------------------------------------------------
     void Object::DamagePackage(bool powerUp)
     {
-        //荷物を持っていない場合
-        if (!hasPackage)
+        //飛行中はダメージを受けない
+        if (flying)
         {
             return;
         }
 
-        //通常攻撃は500G減少
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
+        if (item == nullptr)
+        {
+            return;
+        }
+
+        //通常攻撃のダメージ
         int damage = 500;
 
-        //攻撃力アップ中は1000G減少
+        //攻撃力上昇中
         if (powerUp)
         {
             damage = 1000;
         }
 
-        //荷物の価値を減らす
-        packageValue -= damage;
+        //---------------------------------------------------------------
+        //1個目の荷物
+        //---------------------------------------------------------------
 
-        //---------------------------------------------------------------
-        //荷物の価値が0以下になった場合
-        //---------------------------------------------------------------
-        if (packageValue <= 0)
+        if (hasPackage)
         {
-            //価値が0になった荷物を消滅させる
-            hasPackage = false;
+            packageValue -= damage;
 
-            packageNumber = 0;
-            packageValue = 0;
-
-            packageDeliveryX = -1;
-            packageDeliveryY = -1;
-
-            //アイテムタスクを取得
-            auto item = ge->GetTask<Item::Object>(
-                Item::defGroupName,
-                Item::defName
-            );
-
-            if (item != nullptr)
+            //価値が0になったら破壊
+            if (packageValue <= 0)
             {
-                //破壊された荷物の数を加算する
+                //配達中の荷物が破壊された場合
+                if (delivering &&
+                    packageNumber == deliveringNumber)
+                {
+                    CancelDelivery();
+                }
+
+                ClearPackage(0);
+
                 item->RemovePackage();
             }
+        }
+
+        //---------------------------------------------------------------
+        //2個目の荷物
+        //---------------------------------------------------------------
+
+        if (hasPackage2)
+        {
+            packageValue2 -= damage;
+
+            //価値が0になったら破壊
+            if (packageValue2 <= 0)
+            {
+                //配達中の荷物が破壊された場合
+                if (delivering &&
+                    packageNumber2 == deliveringNumber)
+                {
+                    CancelDelivery();
+                }
+
+                ClearPackage(1);
+
+                item->RemovePackage();
+            }
+        }
+
+        SortPackage();
+    }
+
+    //-------------------------------------------------------------------
+    //勇者から攻撃を受けたときの処理
+    //-------------------------------------------------------------------
+    void Object::TakeDamage(bool powerUp)
+    {
+        //飛行中はダメージを受けない
+        if (flying)
+        {
+            return;
+        }
+
+        //ゲームタスクを取得
+        auto game = ge->GetTask<Game::Object>(
+            Game::defGroupName,
+            Game::defName
+        );
+
+        if (game == nullptr)
+        {
+            return;
+        }
+
+        //ゲーム終了後は処理しない
+        if (game->gameEnd)
+        {
+            return;
+        }
+
+        //荷物を持っている場合
+        if (hasPackage || hasPackage2)
+        {
+            DamagePackage(powerUp);
+        }
+
+        //荷物を持っていない場合
+        else
+        {
+            //治療費として借金を1000増やす
+            game->AddDebt(1000);
+        }
+
+        //ダメージを受けた後は2秒間速度上昇
+        damageSpeedTimer = 120;
+
+        //移動速度を更新
+        UpdateSpeed();
+    }
+
+    //-------------------------------------------------------------------
+    //荷物の追従処理
+    //-------------------------------------------------------------------
+    void Object::PackageFollow()
+    {
+        //プレイヤーが移動した場合
+        if (followX[0] != posX ||
+            followY[0] != posY)
+        {
+            for (int i = FOLLOW_MAX - 1; i > 0; i--)
+            {
+                followX[i] = followX[i - 1];
+                followY[i] = followY[i - 1];
+            }
+
+            followX[0] = posX;
+            followY[0] = posY;
+        }
+
+        //---------------------------------------------------------------
+        //1個目の荷物
+        //---------------------------------------------------------------
+
+        if (hasPackage)
+        {
+            packagePosX = followX[11];
+            packagePosY = followY[11];
+        }
+
+        //---------------------------------------------------------------
+        //2個目の荷物
+        //---------------------------------------------------------------
+
+        if (hasPackage2)
+        {
+            packagePosX2 = followX[23];
+            packagePosY2 = followY[23];
         }
     }
 
     //-------------------------------------------------------------------
-    //「２Ｄ描画」１フレーム毎に行う処理
+    //配達ゲージ描画
+    //-------------------------------------------------------------------
+    void Object::DeliveryGauge_Render()
+    {
+        //配達中のみ表示する
+        if (!delivering)
+        {
+            return;
+        }
+
+        if (res == nullptr ||
+            res->deliveryGaugeImg == nullptr)
+        {
+            return;
+        }
+
+        //---------------------------------------------------------------
+        //円形ゲージの中心座標
+        //---------------------------------------------------------------
+
+        float centerX = posX + 16.0f;
+        float centerY = posY + 26.0f;
+
+        //円形ゲージの半径
+        float radius = 20.0f;
+
+        //現在のゲージ量
+        int gauge = deliveryTimer * 60 / 120;
+
+        //---------------------------------------------------------------
+        //円形ゲージを描画
+        //---------------------------------------------------------------
+
+        for (int i = 0; i < 60; i++)
+        {
+            //12時の位置から時計回り
+            float angle =
+                i * 2.0f * 3.14159265f / 60.0f
+                - 3.14159265f / 2.0f;
+
+            float x =
+                centerX + std::cos(angle) * radius;
+
+            float y =
+                centerY + std::sin(angle) * radius;
+
+            //ゲージ1個分の描画範囲
+            ML::Box2D draw(
+                x - 2.0f,
+                y - 2.0f,
+                4.0f,
+                4.0f
+            );
+
+            //灰色のゲージ
+            ML::Box2D src(0, 0, 8, 8);
+
+            //配達が進んだ部分を黄緑色にする
+            if (i < gauge)
+            {
+                src = ML::Box2D(8, 0, 8, 8);
+            }
+
+            res->deliveryGaugeImg->Draw(draw, src);
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //描画処理
     //-------------------------------------------------------------------
     void Object::Render2D_AF()
     {
-        //---------------------------------------------------------------
-        //マップ取得
-        //---------------------------------------------------------------
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
@@ -764,94 +1669,67 @@ namespace Player
             return;
         }
 
-        //画像がない場合は描画しない
-        if (this->res == nullptr || this->res->img == nullptr)
+        if (res == nullptr || res->img == nullptr)
         {
             return;
         }
 
         //---------------------------------------------------------------
-        //魔王の描画位置
+        //配達ゲージ描画
         //---------------------------------------------------------------
-        ML::Box2D draw(
-            this->posX,
-            this->posY,
-            board->cellSize,
-            board->cellSize
-        );
+
+        DeliveryGauge_Render();
 
         //---------------------------------------------------------------
-        //画像サイズ：2172 × 724
-        //
-        // direction
-        // 0 = 下
-        // 1 = 左
-        // 2 = 右
-        // 3 = 上
-        //
-        // animFrame
-        // 0 ～ 3
-
+        //画像の切り取り位置
         //---------------------------------------------------------------
-        //各コマのX座標
-        const int srcX[4][4] =
+
+        int srcX[4][4] =
         {
-            { 599, 851, 1111, 1369 },  //下
-            { 606, 868, 1128, 1385 },  //左
-            { 602, 859, 1123, 1384 },  //右
-            { 611, 869, 1129, 1389 }   //上
+            {599, 851, 1111, 1369},
+            {606, 868, 1128, 1385},
+            {602, 859, 1123, 1384},
+            {611, 869, 1129, 1389}
         };
 
-        //---------------------------------------------------------------
-        //各コマのY座標
-        const int srcY[4][4] =
+        int srcY[4][4] =
         {
-            { 15, 15, 15, 16 },         //下
-            { 194, 194, 194, 196 },     //左
-            { 370, 370, 370, 372 },     //右
-            { 547, 547, 547, 547 }      //上
+            {15, 15, 15, 16},
+            {194, 194, 194, 196},
+            {370, 370, 370, 372},
+            {547, 547, 547, 547}
         };
 
-        //---------------------------------------------------------------
-        //各コマの横幅
-        const int srcW[4][4] =
+        int srcW[4][4] =
         {
-            { 182, 184, 188, 182 },    //下
-            { 189, 188, 191, 184 },    //左
-            { 185, 187, 185, 187 },    //右
-            { 175, 175, 174, 178 }     //上
+            {182, 184, 188, 182},
+            {189, 188, 191, 184},
+            {185, 187, 185, 187},
+            {175, 175, 174, 178}
         };
 
-        //---------------------------------------------------------------
-        //各コマの高さ
-        const int srcH[4][4] =
+        int srcH[4][4] =
         {
-            { 163, 163, 163, 162 },    //下
-            { 161, 161, 161, 160 },    //左
-            { 160, 160, 160, 158 },    //右
-            { 165, 165, 165, 165 }     //上
+            {163, 163, 163, 162},
+            {161, 161, 161, 160},
+            {160, 160, 160, 158},
+            {165, 165, 165, 165}
         };
 
-        //---------------------------------------------------------------
-        //現在の方向とアニメーション番号
-        int dir = this->direction;
-        int frame = this->animFrame;
+        int dir = direction;
+        int frame = animFrame;
 
-        //範囲外防止
-        if (dir < 0 || dir >= 4)
+        if (dir < 0 || dir > 3)
         {
             dir = 0;
         }
 
-        if (frame < 0 || frame >= 4)
+        if (frame < 0 || frame > 3)
         {
             frame = 0;
         }
 
-        //---------------------------------------------------------------
-        //切り取り範囲
-        //画像の端が欠けないように少し余白を追加したかったけどむり
-        const int margin = 3;
+        int margin = 3;
 
         ML::Box2D src(
             srcX[dir][frame] - margin,
@@ -861,21 +1739,40 @@ namespace Player
         );
 
         //---------------------------------------------------------------
-        //魔王描画
+        //描画位置
         //---------------------------------------------------------------
-        this->res->img->Draw(draw, src);
+
+        float drawX = posX;
+        float drawY = posY;
+
+        //飛行中は少し上に表示する
+        if (flying)
+        {
+            drawY -= 12.0f;
+        }
+
+        ML::Box2D draw(
+            drawX,
+            drawY,
+            board->cellSize,
+            board->cellSize
+        );
+
+        res->img->Draw(draw, src);
     }
 
     //-------------------------------------------------------------------
-    //終了
+    //終了処理
     //-------------------------------------------------------------------
     bool Object::Finalize()
     {
+        this->res.reset();
+
         return true;
     }
 
     //★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
-    //以下は基本的に変更不要なメソッド
+    //以下は基本的に変更不要
     //★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
     //-------------------------------------------------------------------
@@ -897,6 +1794,8 @@ namespace Player
             if (!ob->B_Initialize())
             {
                 ob->Kill();
+
+                return nullptr;
             }
 
             return ob;
@@ -906,11 +1805,15 @@ namespace Player
     }
 
     //-------------------------------------------------------------------
+    //初期化呼び出し
+    //-------------------------------------------------------------------
     bool Object::B_Initialize()
     {
         return this->Initialize();
     }
 
+    //-------------------------------------------------------------------
+    //デストラクタ
     //-------------------------------------------------------------------
     Object::~Object()
     {
@@ -918,11 +1821,15 @@ namespace Player
     }
 
     //-------------------------------------------------------------------
+    //終了処理呼び出し
+    //-------------------------------------------------------------------
     bool Object::B_Finalize()
     {
         return this->Finalize();
     }
 
+    //-------------------------------------------------------------------
+    //コンストラクタ
     //-------------------------------------------------------------------
     Object::Object()
     {
@@ -943,7 +1850,10 @@ namespace Player
 
             if (sp)
             {
-                sp->Initialize();
+                if (!sp->Initialize())
+                {
+                    return nullptr;
+                }
 
                 instance = sp;
             }
@@ -953,10 +1863,14 @@ namespace Player
     }
 
     //-------------------------------------------------------------------
+    //リソースのコンストラクタ
+    //-------------------------------------------------------------------
     Resource::Resource()
     {
     }
 
+    //-------------------------------------------------------------------
+    //リソースのデストラクタ
     //-------------------------------------------------------------------
     Resource::~Resource()
     {

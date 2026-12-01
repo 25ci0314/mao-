@@ -1,6 +1,6 @@
-// マップ管理：外壁・家・迷路の描画と当たり判定
 #pragma warning(disable:4996)
 #pragma once
+
 #include "GameEngine_Ver3_83.h"
 
 namespace Board
@@ -8,11 +8,14 @@ namespace Board
     const string defGroupName("本編");
     const string defName("マップ");
 
-    // マップと家の画像を読み込んで共有するクラス
+    //------------------------------------------------------------------
+    // リソース
+    //------------------------------------------------------------------
     class Resource : public BResource
     {
         bool Initialize() override;
         bool Finalize() override;
+
         Resource();
 
     public:
@@ -24,18 +27,22 @@ namespace Board
         static WP instance;
         static Resource::SP Create();
 
-        // 壁タイルの画像
+        // 壁の画像
         DG::Image::SP img;
 
-        // 家の画像：ドアが向く方向ごとに1枚ずつ用意
-        // Down=上辺、Up=下辺、Right=左辺、Left=右辺
+        // 家の画像
         DG::Image::SP houseDown;
         DG::Image::SP houseUp;
         DG::Image::SP houseLeft;
         DG::Image::SP houseRight;
+
+        // 配達先の画像
+        DG::Image::SP moveImg;
     };
 
-    // マップ本体：初期化・描画・通行判定を担当
+    //------------------------------------------------------------------
+    // マップ
+    //------------------------------------------------------------------
     class Object : public BTask
     {
     public:
@@ -61,41 +68,52 @@ namespace Board
 
     public:
 
-        // 画面上のマップ左上座標（ピクセル）
+        // マップの左上位置
         int boardX;
         int boardY;
 
-        // 1マスの縦横サイズ（ピクセル）
+        // 1マスの大きさ
         int cellSize;
 
-        // マップの横・縦のマス数
+        // マップの横と縦のマス数
         static const int MAP_W = 38;
         static const int MAP_H = 15;
 
-        // マップ配列：0=通れる道、1=通れない壁・家
+        // マップデータ
         int map[MAP_H][MAP_W];
 
-        // 外壁・家・迷路の当たり判定を設定
+        // マップの初期化
         void Board_Initialize();
 
-        // 指定マスが通行不可か判定（範囲外も不可）
+        // 壁の判定
         bool IsWall(int x, int y);
 
-        //---------------------------------------------------------------
-        // 配達先
-        //---------------------------------------------------------------
+        //--------------------------------------------------------------
+        // 配達先関係
+        //--------------------------------------------------------------
 
-        // 配達先の最大数
         static const int MAX_DELIVERY = 14;
 
-        // 配達先の座標
         int deliveryX[MAX_DELIVERY];
         int deliveryY[MAX_DELIVERY];
 
         // 配達先の初期化
         void Delivery_Initialize();
 
-        // 配達先のマスかどうか
+        // 配達先か確認
         bool IsDeliveryPoint(int x, int y);
+
+        //--------------------------------------------------------------
+        // 配達先のマーカー
+        //--------------------------------------------------------------
+
+        // マーカーのアニメーション用
+        int moveCnt;
+
+        // 配達先の描画
+        void Delivery_Render();
+
+        // 青いマーカーの描画
+        void DeliverySquare_Render(int x, int y);
     };
 }

@@ -106,7 +106,7 @@ namespace MyPG
 
 			}
 			break;
-			
+
 		case 3: //薄くなる霧 ランダム座標
 			if (auto e = Effect00::Object::Create(true)) {
 				e->filename = "data/effect/myst.png";
@@ -210,7 +210,7 @@ namespace MyPG
 				e->countMax = 180;
 			}
 			break;
-	
+
 		case 99://フェードアウトしてからフェードイン 90フレーム
 			if (auto e = Effect00::Object::Create(true)) {
 				e->filename = "data/effect/black.png";
@@ -422,7 +422,7 @@ ge->debugRect(me, DEBUGRECTMODE::RED ,- ge->camera2D.x, -ge->camera2D.y);
 			1,//UpDate呼び出し頻度　↓のRender呼び出し頻度との比率で決まる１以上を指定すること
 			1 //Render呼び出し頻度　↑のUpDate呼び出し頻度との比率で決まる１以上を指定すること
 			//例えば、120Hz固定のPCで、60Hzと同等の状態で動かす場合、1U/2Rで設定すれば、UpDateの呼び出しが1/2になる
-			) {
+		) {
 		//seting.txtによるリフレッシュレート調整の為追加
 		ifstream  fin("./data/Shader/seting.txt");
 		if (fin) {
@@ -511,12 +511,16 @@ ge->debugRect(me, DEBUGRECTMODE::RED ,- ge->camera2D.x, -ge->camera2D.y);
 			{ XI::RGP::B09, XI::VGP::L3 },{ XI::RGP::B10, XI::VGP::R3 },
 			{ XI::RGP::B11, XI::VGP::S1 },
 		};
+		//魔王：キーボード
 		this->in1 = XI::GamePad::CreateKB(ls, rs, tg, key);
-		auto wgp = XI::GamePad::CreateGP(0, but);
-		XI::GamePad::Link(this->in1, wgp);
-		this->in2 = XI::GamePad::CreateGP(1, but);
-		this->in3 = XI::GamePad::CreateGP(2, but);
-		this->in4 = XI::GamePad::CreateGP(3, but);
+
+		//勇者：コントローラー
+		this->in2 = XI::GamePad::CreateGP(0, but);
+
+		this->in3 = XI::GamePad::CreateGP(1, but);
+		this->in4 = XI::GamePad::CreateGP(2, but);
+
+		//マウスの初期化
 		this->mouse = XI::Mouse::Create(ge->viewScaleW, ge->viewScaleH);
 
 

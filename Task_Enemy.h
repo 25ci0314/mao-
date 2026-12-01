@@ -9,7 +9,9 @@ namespace Enemy
     const string defGroupName("本編");
     const string defName("勇者");
 
-    // 勇者が使用する画像を管理するクラス
+    // ==============================
+    // リソース
+    // ==============================
     class Resource : public BResource
     {
         bool Initialize() override;
@@ -26,14 +28,16 @@ namespace Enemy
         static WP instance;
         static Resource::SP Create();
 
-        // 歩行アニメーションの画像
+        // 勇者の歩行画像
         DG::Image::SP img;
 
-        // 攻撃アニメーションの画像
+        // 勇者の攻撃画像
         DG::Image::SP imgAttack;
     };
 
-    // 勇者を管理するクラス
+    // ==============================
+    // 勇者
+    // ==============================
     class Object : public BChara
     {
     public:
@@ -53,30 +57,39 @@ namespace Enemy
         bool B_Finalize();
 
         bool Initialize();
-
         void UpDate() override;
         void Render2D_AF() override;
-
         bool Finalize();
 
     public:
-        // AIによって勇者を操作するか
+
+        // ==============================
+        // 操作関係
+        // ==============================
+
+        // AI操作かどうか
         bool aiControl;
 
-        // 同じ攻撃で何度も当たらないようにする
+        // AI操作の設定
+        void SetAIControl(bool flag);
+
+        // 2Pプレイヤーの操作
+        void PlayerControl();
+
+        // ==============================
+        // 攻撃関係
+        // ==============================
+
+        // 攻撃が当たったかどうか
         bool attackHit;
 
-        // 攻撃を開始したときの向き
+        // 攻撃方向
         Direction attackDirection;
 
-        // 歩行アニメーション用
-        int walkAnimCnt;
-        int walkFrame;
-
-        // 攻撃開始
+        // 勇者の攻撃開始
         void StartEnemyAttack();
 
-        // プレイヤーに攻撃が当たったか調べる
+        // プレイヤーへの攻撃判定
         bool CheckAttackHit(
             float playerX,
             float playerY,
@@ -92,7 +105,21 @@ namespace Enemy
         // 攻撃後の硬直中か調べる
         bool IsRecovering();
 
-        // AI操作の設定
-        void SetAIControl(bool flag);
+        // ==============================
+        // 歩行アニメーション
+        // ==============================
+
+        int walkAnimCnt;
+        int walkFrame;
+
+        // ==============================
+        // アイテム関係
+        // ==============================
+
+        // アイテムの取得
+        void Item_Update();
+
+        // 移動速度の更新
+        void Speed_Update();
     };
 }

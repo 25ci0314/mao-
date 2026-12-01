@@ -1,11 +1,8 @@
-#pragma warning(disable:4996)
-//-------------------------------------------------------------------
-//アイテム・荷物
-//-------------------------------------------------------------------
 #include "MyPG.h"
 #include "Task_Item.h"
 #include "Task_Board.h"
 #include "Task_Player.h"
+#include "Task_Game.h"
 #include "randomLib.h"
 
 namespace Item
@@ -17,10 +14,13 @@ namespace Item
     //-------------------------------------------------------------------
     bool Resource::Initialize()
     {
-        //荷物の画像を読み込む
-        this->img = DG::Image::Create("./data/image/Package.png");
+        //荷物の画像
+        img = DG::Image::Create("./data/image/Package.png");
 
-        return true;
+        //勇者専用アイテムの画像
+        itemImg = DG::Image::Create("./data/image/Item.png");
+
+        return img != nullptr && itemImg != nullptr;
     }
 
     //-------------------------------------------------------------------
@@ -28,103 +28,74 @@ namespace Item
     //-------------------------------------------------------------------
     bool Resource::Finalize()
     {
-        this->img.reset();
+        img.reset();
+
+        itemImg.reset();
 
         return true;
     }
 
     //-------------------------------------------------------------------
-    //「初期化」タスク生成時に１回だけ行う処理
+    //初期化
     //-------------------------------------------------------------------
     bool Object::Initialize()
     {
-        //スーパークラス初期化
         __super::Initialize(defGroupName, defName, true);
 
-        //リソースクラス生成orリソース共有
-        this->res = Resource::Create();
+        res = Resource::Create();
 
-        //描画優先度
-        this->render2D_Priority[1] = 0.95f;
+        if (res == nullptr)
+        {
+            return false;
+        }
 
-        //---------------------------------------------------------------
-        //アイテムの初期化
-        //---------------------------------------------------------------
+        render2D_Priority[1] = 0.95f;
+
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //最初はアイテムが存在しない
             items[i].active = false;
 
-            //アイテムの種類
             items[i].type = Item_Package;
 
-            //アイテムの座標
             items[i].mapX = 0;
             items[i].mapY = 0;
 
-            //荷物の価値
             items[i].value = 0;
-
-            //荷物の番号
-            //0は番号がない状態
             items[i].number = 0;
 
-            //荷物の配達先
             items[i].deliveryX = -1;
             items[i].deliveryY = -1;
         }
 
-        //---------------------------------------------------------------
-        //荷物関係の初期化
-        //---------------------------------------------------------------
-
-        //配達・破壊された荷物の数
         removedPackageCount = 0;
-
-        //補充する荷物の数
         pendingPackageCount = 0;
 
-        //---------------------------------------------------------------
-        //勇者専用アイテムの初期化
-        //---------------------------------------------------------------
-
-        //アイテム生成タイマー
         spawnTimer = 0;
 
-        //最初はアイテムを持っていない
+        //勇者のアイテム
         heroHasItem = false;
-
-        //所持アイテムの初期値
         heroItem = Item_Bomb;
 
-        //アイテムの効果時間
+        //ルーレット
+        rouletteTimer = 0;
+
         stopTimer = 0;
         speedTimer = 0;
         powerTimer = 0;
 
-        //---------------------------------------------------------------
-        //爆弾の初期化
-        //---------------------------------------------------------------
-
-        //爆弾は設置されていない
+        //爆弾
         bombActive = false;
 
-        //爆弾の座標
-        bombX = 0;
-        bombY = 0;
+        bombX = -1;
+        bombY = -1;
 
-        //爆発までの時間
         bombTimer = 0;
 
-        //---------------------------------------------------------------
-        //ゲーム開始時に荷物を5個生成
-        //---------------------------------------------------------------
+        //最初の荷物を生成
         for (int i = 0; i < MAX_PACKAGE; i++)
         {
-            //荷物を生成する
             if (!CreatePackage())
             {
-                //生成できなかった場合は後から補充する
                 pendingPackageCount++;
             }
         }
@@ -133,73 +104,67 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
-    //「更新」１フレーム毎に行う処理
+    //更新処理
     //-------------------------------------------------------------------
     void Object::UpDate()
     {
-        //---------------------------------------------------------------
-        //荷物の補充
-        //---------------------------------------------------------------
+        auto game = ge->GetTask<Game::Object>(
+            Game::defGroupName,
+            Game::defName
+        );
 
-        //補充する荷物がある場合
+        //ゲーム終了後は更新しない
+        if (game != nullptr)
+        {
+            if (game->gameEnd)
+            {
+                return;
+            }
+        }
+
+        //生成できなかった荷物を再生成
         if (pendingPackageCount > 0)
         {
-            //荷物の生成に成功した場合
             if (CreatePackage())
             {
-                //補充する荷物の数を減らす
                 pendingPackageCount--;
             }
         }
 
-        //---------------------------------------------------------------
-        //勇者専用アイテムの生成
-        //---------------------------------------------------------------
-
-        //生成タイマーを加算
+        //20秒ごとに勇者用アイテムを生成
         spawnTimer++;
 
-        //600フレームごとに生成
-        //60FPSの場合は10秒
-        if (spawnTimer >= 600)
+        if (spawnTimer >= 1200)
         {
-            //タイマーをリセット
             spawnTimer = 0;
 
-            //勇者専用アイテムを生成
             CreateRandomItem();
         }
 
-        //---------------------------------------------------------------
-        //アイテムの効果時間
-        //---------------------------------------------------------------
+        //ルーレットの更新
+        Roulette_Update();
 
-        //魔王の停止時間
+        //停止時間
         if (stopTimer > 0)
         {
             stopTimer--;
         }
 
-        //勇者のスピードアップ時間
+        //速度上昇時間
         if (speedTimer > 0)
         {
             speedTimer--;
         }
 
-        //勇者の攻撃力アップ時間
+        //攻撃力上昇時間
         if (powerTimer > 0)
         {
             powerTimer--;
         }
 
-        //---------------------------------------------------------------
-        //爆弾の爆発タイマー
-        //---------------------------------------------------------------
-
-        //爆弾が設置されている場合
+        //爆弾の時間
         if (bombActive)
         {
-            //爆発までの時間を減らす
             if (bombTimer > 0)
             {
                 bombTimer--;
@@ -208,76 +173,227 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
-    //「２Ｄ描画」１フレーム毎に行う処理
+    //アイテム画像の切り取り範囲
+    //Item.png 1536×1024
+    //-------------------------------------------------------------------
+    ML::Box2D Object::GetItemSrc(ItemType type)
+    {
+        //爆弾
+        if (type == Item_Bomb)
+        {
+            return ML::Box2D(310, 120, 280, 350);
+        }
+
+        //停止
+        else if (type == Item_Stop)
+        {
+            return ML::Box2D(590, 130, 280, 350);
+        }
+
+        //スピードアップ
+        else if (type == Item_Speed)
+        {
+            return ML::Box2D(875, 175, 310, 300);
+        }
+
+        //攻撃力アップ
+        else if (type == Item_Power)
+        {
+            return ML::Box2D(1190, 125, 310, 365);
+        }
+
+        //？マーク
+        else if (type == Item_Question)
+        {
+            return ML::Box2D(30, 125, 290, 340);
+        }
+
+        return ML::Box2D(0, 0, 0, 0);
+    }
+
+    //-------------------------------------------------------------------
+    //ルーレットの更新
+    //-------------------------------------------------------------------
+    void Object::Roulette_Update()
+    {
+        //ルーレットが動いていない
+        if (rouletteTimer <= 0)
+        {
+            return;
+        }
+
+        rouletteTimer--;
+
+        //ルーレット終了
+        if (rouletteTimer == 0)
+        {
+            //4種類からランダムで決定
+            int num = GetRandom(0, 3);
+
+            heroItem = (ItemType)num;
+
+            heroHasItem = true;
+
+            return;
+        }
+
+        //5フレームごとに表示するアイテムを変更
+        if (rouletteTimer % 5 == 0)
+        {
+            int num = (int)heroItem;
+
+            num++;
+
+            if (num >= 4)
+            {
+                num = 0;
+            }
+
+            heroItem = (ItemType)num;
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //描画処理
     //-------------------------------------------------------------------
     void Object::Render2D_AF()
     {
-        //マップタスクを取得
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
         );
 
-        //マップが存在しない場合
+        auto player = ge->GetTask<Player::Object>(
+            Player::defGroupName,
+            Player::defName
+        );
+
         if (board == nullptr)
         {
             return;
         }
 
-        //画像が存在しない場合
         if (res == nullptr || res->img == nullptr)
         {
             return;
         }
 
-        //---------------------------------------------------------------
-        //荷物画像の切り取り範囲
-        //左から1番、2番、3番、4番、5番
-        //---------------------------------------------------------------
+        //荷物の画像切り取り位置
         ML::Box2D packageSrc[5] =
         {
-            ML::Box2D(70,   180, 360, 360), //1番（変更なし）
-            ML::Box2D(475,  180, 375, 360), //2番
-            ML::Box2D(880,  180, 380, 360), //3番
-            ML::Box2D(1285, 180, 395, 360), //4番
-            ML::Box2D(1690, 180, 405, 360)  //5番
+            ML::Box2D(70, 180, 360, 360),
+            ML::Box2D(475, 180, 375, 360),
+            ML::Box2D(880, 180, 380, 360),
+            ML::Box2D(1285, 180, 395, 360),
+            ML::Box2D(1690, 180, 405, 360)
         };
 
         //---------------------------------------------------------------
-        //マップ上の荷物を描画
+        //マップ上の荷物・？マーク
         //---------------------------------------------------------------
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //存在している荷物か確認
-            if (items[i].active &&
-                items[i].type == Item_Package)
+            if (!items[i].active)
             {
-                //荷物の番号を取得
+                continue;
+            }
+
+            float x =
+                board->boardX +
+                items[i].mapX * board->cellSize;
+
+            float y =
+                board->boardY +
+                items[i].mapY * board->cellSize;
+
+            //-----------------------------------------------------------
+            //荷物
+            //-----------------------------------------------------------
+            if (items[i].type == Item_Package)
+            {
                 int number = items[i].number;
 
-                //番号が範囲外の場合は描画しない
-                if (number < 1 || number > MAX_PACKAGE)
+                if (number < 1 || number > 5)
                 {
                     continue;
                 }
 
-                //マス座標を画面座標に変換
-                int x = board->boardX +
-                    items[i].mapX * board->cellSize;
+                ML::Box2D draw(x + 2, y + 2, 28, 28);
 
-                int y = board->boardY +
-                    items[i].mapY * board->cellSize;
+                res->img->Draw(
+                    draw,
+                    packageSrc[number - 1]
+                );
+            }
 
-                //荷物の描画位置
-                //32ピクセルのマスに28ピクセルで描画
+            //-----------------------------------------------------------
+            //？マーク
+            //-----------------------------------------------------------
+            else if (items[i].type == Item_Question)
+            {
+                if (res->itemImg != nullptr)
+                {
+                    ML::Box2D draw(
+                        x + 2,
+                        y + 2,
+                        28,
+                        28
+                    );
+
+                    ML::Box2D src =
+                        GetItemSrc(Item_Question);
+
+                    res->itemImg->Draw(draw, src);
+                }
+            }
+        }
+
+        //---------------------------------------------------------------
+        //設置された爆弾
+        //---------------------------------------------------------------
+        if (bombActive && res->itemImg != nullptr)
+        {
+            float x =
+                board->boardX +
+                bombX * board->cellSize;
+
+            float y =
+                board->boardY +
+                bombY * board->cellSize;
+
+            ML::Box2D draw(
+                x + 2,
+                y + 2,
+                28,
+                28
+            );
+
+            ML::Box2D src = GetItemSrc(Item_Bomb);
+
+            res->itemImg->Draw(draw, src);
+        }
+
+        if (player == nullptr)
+        {
+            return;
+        }
+
+        //---------------------------------------------------------------
+        //魔王が持っている1個目の荷物
+        //---------------------------------------------------------------
+        if (player->hasPackage)
+        {
+            int number = player->packageNumber;
+
+            if (number >= 1 && number <= 5)
+            {
                 ML::Box2D draw(
-                    x + 2,
-                    y + 2,
+                    player->packagePosX + 2,
+                    player->packagePosY + 2,
                     28,
                     28
                 );
 
-                //荷物の番号に対応した画像を描画
                 res->img->Draw(
                     draw,
                     packageSrc[number - 1]
@@ -286,151 +402,108 @@ namespace Item
         }
 
         //---------------------------------------------------------------
-        //魔王が持っている荷物を描画
+        //魔王が持っている2個目の荷物
         //---------------------------------------------------------------
-
-        //魔王タスクを取得
-        auto player = ge->GetTask<Player::Object>(
-            Player::defGroupName,
-            Player::defName
-        );
-
-        //魔王が存在する場合
-        if (player != nullptr)
+        if (player->hasPackage2)
         {
-            //魔王が荷物を持っている場合
-            if (player->hasPackage)
+            int number = player->packageNumber2;
+
+            if (number >= 1 && number <= 5)
             {
-                //持っている荷物の番号
-                int number = player->packageNumber;
+                ML::Box2D draw(
+                    player->packagePosX2 + 2,
+                    player->packagePosY2 + 2,
+                    28,
+                    28
+                );
 
-                //荷物の番号が1～5の場合
-                if (number >= 1 && number <= MAX_PACKAGE)
-                {
-                    //-----------------------------------------------
-                    //荷物の追従座標を取得
-                    //-----------------------------------------------
-                    float x = player->packagePosX;
-                    float y = player->packagePosY;
-
-                    //-----------------------------------------------
-                    //追従中の荷物の描画位置
-                    //-----------------------------------------------
-                    ML::Box2D draw(
-                        x + 2,
-                        y + 2,
-                        28,
-                        28
-                    );
-
-                    //-----------------------------------------------
-                    //魔王が持っている荷物を描画
-                    //-----------------------------------------------
-                    res->img->Draw(
-                        draw,
-                        packageSrc[number - 1]
-                    );
-                }
+                res->img->Draw(
+                    draw,
+                    packageSrc[number - 1]
+                );
             }
         }
-
-        //---------------------------------------------------------------
-        //勇者専用アイテムの描画
-        //画像が用意できたら追加する
-        //---------------------------------------------------------------
     }
 
     //-------------------------------------------------------------------
-    //「終了」タスク消滅時に１回だけ行う処理
+    //終了処理
     //-------------------------------------------------------------------
     bool Object::Finalize()
     {
-        //リソースの解放
-        this->res.reset();
+        res.reset();
 
         return true;
     }
 
     //-------------------------------------------------------------------
-    //指定したマスが通路かどうか
+    //通路か確認
     //-------------------------------------------------------------------
     bool Object::IsRoad(int x, int y)
     {
-        //マップタスクを取得
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
         );
 
-        //マップが存在しない場合
         if (board == nullptr)
         {
             return false;
         }
 
-        //壁や家の場合
-        if (board->IsWall(x, y))
-        {
-            return false;
-        }
-
-        //通路の場合
-        return true;
+        return !board->IsWall(x, y);
     }
 
     //-------------------------------------------------------------------
-    //アイテムを生成できる場所か
+    //アイテムを生成できる場所か確認
     //-------------------------------------------------------------------
     bool Object::CanSpawn(int x, int y)
     {
-        //通路以外には生成しない
+        //通路以外には生成できない
         if (!IsRoad(x, y))
         {
             return false;
         }
 
-        //---------------------------------------------------------------
-        //ほかのアイテムと重なっていないか確認
-        //---------------------------------------------------------------
+        //他のアイテムとの重複を確認
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //アイテムが存在している場合
-            if (items[i].active)
+            if (!items[i].active)
             {
-                //同じマスにアイテムがある場合
-                if (items[i].mapX == x &&
-                    items[i].mapY == y)
-                {
-                    return false;
-                }
+                continue;
+            }
+
+            if (items[i].mapX == x &&
+                items[i].mapY == y)
+            {
+                return false;
             }
         }
 
-        //---------------------------------------------------------------
-        //爆弾と重なっていないか確認
-        //---------------------------------------------------------------
+        //爆弾との重複を確認
         if (bombActive)
         {
-            //同じマスに爆弾がある場合
             if (bombX == x && bombY == y)
             {
                 return false;
             }
         }
 
-        //アイテムを生成できる
         return true;
     }
 
     //-------------------------------------------------------------------
-    //ランダムな生成場所を探す
+    //アイテムの生成場所を探す
     //-------------------------------------------------------------------
     bool Object::FindSpawnPoint(int& x, int& y)
     {
-        //マップタスクを取得
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
+        );
+
+        auto player = ge->GetTask<Player::Object>(
+            Player::defGroupName,
+            Player::defName
         );
 
         if (board == nullptr)
@@ -438,36 +511,23 @@ namespace Item
             return false;
         }
 
-        //魔王タスクを取得
-        auto player = ge->GetTask<Player::Object>(
-            Player::defGroupName,
-            Player::defName
-        );
-
-        //---------------------------------------------------------------
-        //生成可能なマスを保存する配列
-        //---------------------------------------------------------------
         int roadX[Board::Object::MAP_W * Board::Object::MAP_H];
         int roadY[Board::Object::MAP_W * Board::Object::MAP_H];
 
-        //生成可能なマスの数
         int count = 0;
 
-        //---------------------------------------------------------------
-        //マップ全体を調べる
-        //---------------------------------------------------------------
-        for (int iy = 0; iy < Board::Object::MAP_H; iy++)
+        for (int my = 0; my < Board::Object::MAP_H; my++)
         {
-            for (int ix = 0; ix < Board::Object::MAP_W; ix++)
+            for (int mx = 0; mx < Board::Object::MAP_W; mx++)
             {
-                //生成できないマスは飛ばす
-                if (!CanSpawn(ix, iy))
+                //生成できない場所
+                if (!CanSpawn(mx, my))
                 {
                     continue;
                 }
 
-                //家の配達場所には生成しない
-                if (board->IsDeliveryPoint(ix, iy))
+                //配達先には生成しない
+                if (board->IsDeliveryPoint(mx, my))
                 {
                     continue;
                 }
@@ -475,36 +535,29 @@ namespace Item
                 //魔王の現在位置には生成しない
                 if (player != nullptr)
                 {
-                    if (player->mapX == ix &&
-                        player->mapY == iy)
+                    if (player->mapX == mx &&
+                        player->mapY == my)
                     {
                         continue;
                     }
                 }
 
-                //生成可能なマスの座標を保存
-                roadX[count] = ix;
-                roadY[count] = iy;
+                roadX[count] = mx;
+                roadY[count] = my;
 
-                //生成可能なマスの数を加算
                 count++;
             }
         }
 
-        //生成できる場所がない場合
-        if (count == 0)
+        //生成できる場所がない
+        if (count <= 0)
         {
             return false;
         }
 
-        //---------------------------------------------------------------
-        //生成場所をランダムに選択
-        //---------------------------------------------------------------
-
-        //学校の乱数ライブラリを使用
+        //ランダムで生成場所を決定
         int num = GetRandom(0, count - 1);
 
-        //選ばれたマスの座標を渡す
         x = roadX[num];
         y = roadY[num];
 
@@ -512,32 +565,30 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
-    //指定した番号の荷物が存在するか
+    //指定した番号の荷物が存在するか確認
     //-------------------------------------------------------------------
     bool Object::IsPackageNumber(int number_)
     {
-        //---------------------------------------------------------------
-        //マップ上の荷物を確認
-        //---------------------------------------------------------------
+        //マップ上の荷物
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //存在している荷物か確認
-            if (items[i].active &&
-                items[i].type == Item_Package)
+            if (!items[i].active)
             {
-                //同じ番号の荷物が存在する場合
-                if (items[i].number == number_)
-                {
-                    return true;
-                }
+                continue;
+            }
+
+            if (items[i].type != Item_Package)
+            {
+                continue;
+            }
+
+            if (items[i].number == number_)
+            {
+                return true;
             }
         }
 
-        //---------------------------------------------------------------
-        //魔王が持っている荷物を確認
-        //---------------------------------------------------------------
-
-        //魔王タスクを取得
+        //魔王が持っている荷物
         auto player = ge->GetTask<Player::Object>(
             Player::defGroupName,
             Player::defName
@@ -545,49 +596,42 @@ namespace Item
 
         if (player != nullptr)
         {
-            //魔王が荷物を持っている場合
-            if (player->hasPackage)
+            //1個目と2個目の荷物を確認
+            if (player->HasPackageNumber(number_))
             {
-                //同じ番号の荷物を持っている場合
-                if (player->packageNumber == number_)
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
-        //指定した番号の荷物は存在しない
         return false;
     }
 
     //-------------------------------------------------------------------
-    //指定した配達先が使用されているか
+    //配達先が使用されているか確認
     //-------------------------------------------------------------------
     bool Object::IsDeliveryUsed(int x, int y)
     {
-        //---------------------------------------------------------------
-        //マップ上の荷物の配達先を確認
-        //---------------------------------------------------------------
+        //マップ上の荷物
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //存在している荷物か確認
-            if (items[i].active &&
-                items[i].type == Item_Package)
+            if (!items[i].active)
             {
-                //同じ配達先が使用されている場合
-                if (items[i].deliveryX == x &&
-                    items[i].deliveryY == y)
-                {
-                    return true;
-                }
+                continue;
+            }
+
+            if (items[i].type != Item_Package)
+            {
+                continue;
+            }
+
+            if (items[i].deliveryX == x &&
+                items[i].deliveryY == y)
+            {
+                return true;
             }
         }
 
-        //---------------------------------------------------------------
-        //魔王が持っている荷物の配達先を確認
-        //---------------------------------------------------------------
-
-        //魔王タスクを取得
+        //魔王が持っている荷物
         auto player = ge->GetTask<Player::Object>(
             Player::defGroupName,
             Player::defName
@@ -595,28 +639,21 @@ namespace Item
 
         if (player != nullptr)
         {
-            //魔王が荷物を持っている場合
-            if (player->hasPackage)
+            //1個目と2個目の配達先を確認
+            if (player->HasDeliveryPoint(x, y))
             {
-                //同じ配達先が使用されている場合
-                if (player->packageDeliveryX == x &&
-                    player->packageDeliveryY == y)
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
-        //指定した配達先は使用されていない
         return false;
     }
 
     //-------------------------------------------------------------------
-    //荷物を生成
+    //荷物の生成
     //-------------------------------------------------------------------
     bool Object::CreatePackage()
     {
-        //マップタスクを取得
         auto board = ge->GetTask<Board::Object>(
             Board::defGroupName,
             Board::defName
@@ -628,26 +665,21 @@ namespace Item
         }
 
         //---------------------------------------------------------------
-        //使用されていない荷物の番号を探す
+        //使用されていない荷物番号を探す
         //---------------------------------------------------------------
-
-        //荷物の番号
         int number = 0;
 
-        //1番から5番まで調べる
         for (int i = 1; i <= MAX_PACKAGE; i++)
         {
-            //使用されていない番号の場合
             if (!IsPackageNumber(i))
             {
-                //荷物の番号を決定
                 number = i;
 
                 break;
             }
         }
 
-        //すべての番号が使用されている場合
+        //使用できる番号がない
         if (number == 0)
         {
             return false;
@@ -656,174 +688,136 @@ namespace Item
         //---------------------------------------------------------------
         //使用されていない配達先を探す
         //---------------------------------------------------------------
+        int deliveryX[Board::Object::MAX_DELIVERY];
+        int deliveryY[Board::Object::MAX_DELIVERY];
 
-        //使用可能な配達先を保存する配列
-        int deliveryList[Board::Object::MAX_DELIVERY];
-
-        //使用可能な配達先の数
         int count = 0;
 
-        //すべての配達先を調べる
         for (int i = 0; i < Board::Object::MAX_DELIVERY; i++)
         {
-            //配達先が通路でなければ飛ばす
-            if (board->IsWall(
-                board->deliveryX[i],
-                board->deliveryY[i]))
+            int x = board->deliveryX[i];
+            int y = board->deliveryY[i];
+
+            if (!IsRoad(x, y))
             {
                 continue;
             }
 
-            //まだ使用されていない配達先の場合
-            if (!IsDeliveryUsed(
-                board->deliveryX[i],
-                board->deliveryY[i]))
+            if (IsDeliveryUsed(x, y))
             {
-                //使用可能な配達先を保存
-                deliveryList[count] = i;
-
-                count++;
+                continue;
             }
+
+            deliveryX[count] = x;
+            deliveryY[count] = y;
+
+            count++;
         }
 
-        //使用可能な配達先がない場合
-        if (count == 0)
+        if (count <= 0)
         {
             return false;
         }
 
-        //配達先をランダムに選択
-        int num = deliveryList[GetRandom(0, count - 1)];
+        //配達先をランダムで決定
+        int deliveryNum = GetRandom(0, count - 1);
 
         //---------------------------------------------------------------
-        //空いているアイテム配列を探す
+        //荷物を生成
         //---------------------------------------------------------------
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //使用されていない配列の場合
-            if (!items[i].active)
+            if (items[i].active)
             {
-                //荷物の生成座標
-                int x;
-                int y;
-
-                //ランダムな生成場所を探す
-                if (!FindSpawnPoint(x, y))
-                {
-                    return false;
-                }
-
-                //-------------------------------------------------------
-                //荷物の情報を設定
-                //-------------------------------------------------------
-
-                //アイテムの種類
-                items[i].type = Item_Package;
-
-                //荷物の生成位置
-                items[i].mapX = x;
-                items[i].mapY = y;
-
-                //荷物の初期価値
-                items[i].value = 1500;
-
-                //荷物の番号
-                items[i].number = number;
-
-                //荷物の配達先
-                items[i].deliveryX = board->deliveryX[num];
-                items[i].deliveryY = board->deliveryY[num];
-
-                //荷物を有効にする
-                items[i].active = true;
-
-                //荷物の生成に成功
-                return true;
+                continue;
             }
+
+            int x;
+            int y;
+
+            if (!FindSpawnPoint(x, y))
+            {
+                return false;
+            }
+
+            items[i].type = Item_Package;
+
+            items[i].mapX = x;
+            items[i].mapY = y;
+
+            //荷物の初期価値
+            items[i].value = 1500;
+
+            items[i].number = number;
+
+            //配達先
+            items[i].deliveryX = deliveryX[deliveryNum];
+            items[i].deliveryY = deliveryY[deliveryNum];
+
+            items[i].active = true;
+
+            return true;
         }
 
-        //荷物の生成に失敗
         return false;
     }
 
     //-------------------------------------------------------------------
-    //勇者専用アイテムを生成
+    //勇者用アイテムをランダム生成
     //-------------------------------------------------------------------
     void Object::CreateRandomItem()
     {
-        //---------------------------------------------------------------
-        //アイテムの種類をランダムに決定
-        //---------------------------------------------------------------
-
-        //0 = 爆弾
-        //1 = 停止
-        //2 = スピードアップ
-        //3 = 攻撃力アップ
-        int type = GetRandom(0, 3);
-
-        //---------------------------------------------------------------
-        //空いているアイテム配列を探す
-        //---------------------------------------------------------------
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            if (!items[i].active)
+            if (items[i].active)
             {
-                //アイテムの生成座標
-                int x;
-                int y;
+                continue;
+            }
 
-                //ランダムな生成場所を探す
-                if (!FindSpawnPoint(x, y))
-                {
-                    return;
-                }
+            int x;
+            int y;
 
-                //アイテムの種類
-                items[i].type = (ItemType)type;
-
-                //アイテムの生成位置
-                items[i].mapX = x;
-                items[i].mapY = y;
-
-                //勇者専用アイテムには価値がない
-                items[i].value = 0;
-
-                //勇者専用アイテムには番号がない
-                items[i].number = 0;
-
-                //勇者専用アイテムには配達先がない
-                items[i].deliveryX = -1;
-                items[i].deliveryY = -1;
-
-                //アイテムを有効にする
-                items[i].active = true;
-
+            if (!FindSpawnPoint(x, y))
+            {
                 return;
             }
+
+            //生成時は？マークにする
+            items[i].type = Item_Question;
+
+            items[i].mapX = x;
+            items[i].mapY = y;
+
+            items[i].value = 0;
+            items[i].number = 0;
+
+            items[i].deliveryX = -1;
+            items[i].deliveryY = -1;
+
+            items[i].active = true;
+
+            return;
         }
     }
 
     //-------------------------------------------------------------------
-    //荷物が配達または破壊されたとき
+    //荷物が配達・破壊された場合
     //-------------------------------------------------------------------
     void Object::RemovePackage()
     {
-        //なくなった荷物の数を加算
         removedPackageCount++;
 
-        //荷物が2個なくなった場合
+        //荷物が2個なくなったら2個生成
         if (removedPackageCount >= 2)
         {
-            //なくなった荷物の数を減らす
             removedPackageCount -= 2;
 
-            //新しい荷物を2個補充する
             pendingPackageCount += 2;
         }
     }
 
     //-------------------------------------------------------------------
-    //勇者がアイテムを拾う
+    //勇者のアイテム取得
     //-------------------------------------------------------------------
     void Object::PickupHeroItem(int x, int y)
     {
@@ -833,105 +827,109 @@ namespace Item
             return;
         }
 
-        //---------------------------------------------------------------
-        //マップ上のアイテムを探す
-        //---------------------------------------------------------------
+        //ルーレット中は取得できない
+        if (rouletteTimer > 0)
+        {
+            return;
+        }
+
         for (int i = 0; i < MAX_ITEMS; i++)
         {
-            //存在している勇者専用アイテムか確認
-            if (items[i].active &&
-                items[i].type != Item_Package)
+            if (!items[i].active)
             {
-                //勇者とアイテムが同じマスにいる場合
-                if (items[i].mapX == x &&
-                    items[i].mapY == y)
-                {
-                    //アイテムの種類を取得
-                    heroItem = items[i].type;
+                continue;
+            }
 
-                    //勇者がアイテムを持つ
-                    heroHasItem = true;
+            //？マーク以外は取得できない
+            if (items[i].type != Item_Question)
+            {
+                continue;
+            }
 
-                    //マップ上からアイテムを消す
-                    items[i].active = false;
+            //勇者の位置とアイテムの位置が一致
+            if (items[i].mapX == x &&
+                items[i].mapY == y)
+            {
+                //盤面の？マークを消す
+                items[i].active = false;
 
-                    return;
-                }
+                //最初に表示するアイテム
+                heroItem = Item_Bomb;
+
+                //2秒間ルーレット
+                rouletteTimer = 120;
+
+                return;
             }
         }
     }
 
     //-------------------------------------------------------------------
-    //勇者がアイテムを使用する
+    //勇者のアイテム使用
     //-------------------------------------------------------------------
     void Object::UseHeroItem(int x, int y)
     {
-        //アイテムを持っていない場合
+        //ルーレット中は使用できない
+        if (rouletteTimer > 0)
+        {
+            return;
+        }
+
+        //アイテムを持っていない
         if (!heroHasItem)
         {
             return;
         }
 
         //---------------------------------------------------------------
-        //爆弾アイテム
+        //爆弾
         //---------------------------------------------------------------
         if (heroItem == Item_Bomb)
         {
-            //爆弾が設置されていない場合
-            if (!bombActive)
+            //すでに爆弾が設置されている
+            if (bombActive)
             {
-                //爆弾を設置する
-                bombActive = true;
-
-                //爆弾の設置座標
-                bombX = x;
-                bombY = y;
-
-                //180フレーム後に爆発
-                //60FPSの場合は3秒
-                bombTimer = 180;
-
-                //アイテムを消費する
-                heroHasItem = false;
+                return;
             }
+
+            bombActive = true;
+
+            bombX = x;
+            bombY = y;
+
+            //3秒後に爆発
+            bombTimer = 180;
         }
 
         //---------------------------------------------------------------
-        //魔王の動きを止めるアイテム
+        //魔王の停止
         //---------------------------------------------------------------
         else if (heroItem == Item_Stop)
         {
-            //300フレーム停止
-            //60FPSの場合は5秒
+            //5秒間停止
             stopTimer = 300;
-
-            //アイテムを消費する
-            heroHasItem = false;
         }
 
         //---------------------------------------------------------------
-        //スピードアップアイテム
+        //勇者の移動速度上昇
         //---------------------------------------------------------------
         else if (heroItem == Item_Speed)
         {
-            //300フレームスピードアップ
+            //5秒間速度上昇
             speedTimer = 300;
-
-            //アイテムを消費する
-            heroHasItem = false;
         }
 
         //---------------------------------------------------------------
-        //攻撃力アップアイテム
+        //勇者の攻撃力上昇
         //---------------------------------------------------------------
         else if (heroItem == Item_Power)
         {
-            //300フレーム攻撃力アップ
+            //5秒間攻撃力上昇
             powerTimer = 300;
-
-            //アイテムを消費する
-            heroHasItem = false;
         }
+
+        //アイテムを消費
+        heroHasItem = false;
     }
 
     //-------------------------------------------------------------------
@@ -939,36 +937,59 @@ namespace Item
     //-------------------------------------------------------------------
     bool Object::CheckBombExplosion(int x, int y)
     {
-        //爆弾が設置されていない場合
         if (!bombActive)
         {
             return false;
         }
 
-        //爆発までの時間が0になった場合
-        if (bombTimer == 0)
+        if (bombTimer > 0)
         {
-            //爆弾が当たったかどうか
-            bool hit = false;
-
-            //爆弾と魔王が同じマスにいる場合
-            if (bombX == x && bombY == y)
-            {
-                hit = true;
-            }
-
-            //爆弾を消す
-            bombActive = false;
-
-            //当たり判定の結果を返す
-            return hit;
+            return false;
         }
 
-        return false;
+        bool hit = false;
+
+        //爆弾の位置と一致しているか
+        if (bombX == x && bombY == y)
+        {
+            hit = true;
+        }
+
+        //マップタスクを取得
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName,
+            Board::defName
+        );
+
+        //爆発エフェクト
+        if (board != nullptr)
+        {
+            float px =
+                board->boardX +
+                bombX * board->cellSize +
+                board->cellSize / 2;
+
+            float py =
+                board->boardY +
+                bombY * board->cellSize +
+                board->cellSize / 2;
+
+            ge->CreateEffect(1, ML::Vec2(px, py));
+        }
+
+        //爆弾を消す
+        bombActive = false;
+
+        bombX = -1;
+        bombY = -1;
+
+        bombTimer = 0;
+
+        return hit;
     }
 
     //-------------------------------------------------------------------
-    //魔王が停止しているか
+    //魔王が停止中か確認
     //-------------------------------------------------------------------
     bool Object::IsStopped()
     {
@@ -976,7 +997,7 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
-    //勇者がスピードアップ中か
+    //勇者が速度上昇中か確認
     //-------------------------------------------------------------------
     bool Object::IsSpeedUp()
     {
@@ -984,7 +1005,7 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
-    //勇者が攻撃力アップ中か
+    //勇者が攻撃力上昇中か確認
     //-------------------------------------------------------------------
     bool Object::IsPowerUp()
     {
@@ -992,11 +1013,11 @@ namespace Item
     }
 
     //★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
-    //以下は基本的に変更不要なメソッド
+    //以下は基本的に変更不要
     //★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
     //-------------------------------------------------------------------
-    //タスク生成窓口
+    //タスク生成
     //-------------------------------------------------------------------
     Object::SP Object::Create(bool flagGameEnginePushBack_)
     {
@@ -1008,13 +1029,11 @@ namespace Item
 
             if (flagGameEnginePushBack_)
             {
-                //ゲームエンジンに登録
                 ge->PushBack(ob);
             }
 
             if (!ob->B_Initialize())
             {
-                //イニシャライズに失敗したらKill
                 ob->Kill();
 
                 return nullptr;
@@ -1027,11 +1046,15 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
+    //初期化呼び出し
+    //-------------------------------------------------------------------
     bool Object::B_Initialize()
     {
         return this->Initialize();
     }
 
+    //-------------------------------------------------------------------
+    //デストラクタ
     //-------------------------------------------------------------------
     Object::~Object()
     {
@@ -1039,20 +1062,22 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
+    //終了処理呼び出し
+    //-------------------------------------------------------------------
     bool Object::B_Finalize()
     {
-        auto rtv = this->Finalize();
-
-        return rtv;
+        return this->Finalize();
     }
 
+    //-------------------------------------------------------------------
+    //コンストラクタ
     //-------------------------------------------------------------------
     Object::Object()
     {
     }
 
     //-------------------------------------------------------------------
-    //リソースクラスの生成
+    //リソース生成
     //-------------------------------------------------------------------
     Resource::SP Resource::Create()
     {
@@ -1066,7 +1091,10 @@ namespace Item
 
             if (sp)
             {
-                sp->Initialize();
+                if (!sp->Initialize())
+                {
+                    return nullptr;
+                }
 
                 instance = sp;
             }
@@ -1076,10 +1104,14 @@ namespace Item
     }
 
     //-------------------------------------------------------------------
+    //リソースのコンストラクタ
+    //-------------------------------------------------------------------
     Resource::Resource()
     {
     }
 
+    //-------------------------------------------------------------------
+    //リソースのデストラクタ
     //-------------------------------------------------------------------
     Resource::~Resource()
     {

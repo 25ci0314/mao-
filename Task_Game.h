@@ -1,5 +1,6 @@
 #pragma warning(disable:4996)
 #pragma once
+
 //-------------------------------------------------------------------
 //ゲーム本編
 //-------------------------------------------------------------------
@@ -7,15 +8,27 @@
 
 namespace Game
 {
-    //タスクに割り当てるグループ名と固有名
     const string defGroupName("本編");
     const string defName("統括");
 
+    //-------------------------------------------------------------------
+    //移動モード
+    //-------------------------------------------------------------------
+    enum class MoveMode
+    {
+        Foot,
+        Horse,
+        Doragon
+    };
+
+    //-------------------------------------------------------------------
+    //リソース
     //-------------------------------------------------------------------
     class Resource : public BResource
     {
         bool Initialize() override;
         bool Finalize() override;
+
         Resource();
 
     public:
@@ -27,22 +40,28 @@ namespace Game
         static WP instance;
         static Resource::SP Create();
 
-        //共有する変数はここに追加する
-        DG::Image::SP img, imgSE, imgGO, imgTE, imgNO,
-            imgBA, imgSU, imgNKR, imgBY;
+        DG::Image::SP img;
+        DG::Image::SP imgSE;
+        DG::Image::SP imgGO;
+        DG::Image::SP imgTE;
+        DG::Image::SP imgNO;
+        DG::Image::SP imgBA;
+        DG::Image::SP imgSU;
+        DG::Image::SP imgNKR;
+        DG::Image::SP imgBY;
     };
 
     //-------------------------------------------------------------------
+    //ゲーム本編
+    //-------------------------------------------------------------------
     class Object : public BTask
     {
-        //変更不可◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆◆
     public:
         virtual ~Object();
 
         typedef shared_ptr<Object> SP;
         typedef weak_ptr<Object> WP;
 
-        //生成窓口 引数はtrueでタスクシステムへ自動登録
         static Object::SP Create(bool flagGameEnginePushBack_);
 
         Resource::SP res;
@@ -58,22 +77,46 @@ namespace Game
         void Render2D_AF() override;
         bool Finalize();
 
-        //変更可◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇◇
     public:
 
-        //追加したい変数・メソッドはここに追加する
+        //デバッグ用フォント
         DG::Font::SP TestFont;
 
-        //制限時間（フレーム）
-        const int limit = 60 * 60 * 3;
+        //---------------------------------------------------------------
+        //時間関係
+        //---------------------------------------------------------------
 
-        //残り時間（フレーム）
+        int limit;
+
         int time;
 
-        //ゲーム終了フラグ
+        //---------------------------------------------------------------
+        //ゲーム終了関係
+        //---------------------------------------------------------------
+
         bool gameEnd;
 
+        //---------------------------------------------------------------
+        //ゲームモード関係
+        //---------------------------------------------------------------
+
+        //CPU戦かどうか
         bool cpuBattle;
+
+        //移動モード
+        MoveMode moveMode;
+
+        //タイトルからゲームモードを取得
+        void Mode_Initialize();
+
+        //徒歩モードか確認
+        bool IsFootMode();
+
+        //馬車モードか確認
+        bool IsHorseMode();
+
+        //ドラゴンモードか確認
+        bool IsDoragonMode();
 
         //---------------------------------------------------------------
         //所持金・借金関係
@@ -85,6 +128,7 @@ namespace Game
         //魔王の借金
         int debt;
 
+<<<<<<< HEAD
         //初期借金額
         static const int INITIAL_DEBT = 10000;      //←これなんで静的変数（const + static）なん？
 
@@ -92,6 +136,9 @@ namespace Game
         static const int MEDICAL_COST = 1000;
 
         //残りの返済額を取得
+=======
+        //残り返済額を取得
+>>>>>>> 99b6f7f (ゲーム本編いじくりまくった（土日進捗）)
         int GetRemainingDebt();
 
         //借金を増やす
@@ -108,19 +155,15 @@ namespace Game
         void GameFinish(int winner_);
 
         //---------------------------------------------------------------
-        //エンディングへの引き継ぎ
+        //エンディングへの引き継ぎ用変数
         //---------------------------------------------------------------
 
-        //終了時の残り時間（秒）
         static int resultTime;
 
-        //終了時の所持金
         static int resultMoney;
 
-        //終了時の借金
         static int resultDebt;
 
-        //終了時の残り返済額
         static int resultRemainingDebt;
     };
 }

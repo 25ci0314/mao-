@@ -6,6 +6,7 @@
 #include "Task_AI.h"
 #include "Task_Board.h"
 #include "Task_Player.h"
+#include "Task_Game.h"
 
 namespace AI
 {
@@ -340,6 +341,7 @@ namespace AI
                 {
                     this->queueX[tail] = nx;
                     this->queueY[tail] = ny;
+
                     tail++;
                 }
             }
@@ -436,6 +438,12 @@ namespace AI
             return;
         }
 
+        //移動先が通行可能か確認
+        if (this->CheckMove(x, y) == false)
+        {
+            return;
+        }
+
         //現在位置
         int nowX = this->enemy->mapX;
         int nowY = this->enemy->mapY;
@@ -486,6 +494,12 @@ namespace AI
         //現在位置
         int x = this->enemy->mapX;
         int y = this->enemy->mapY;
+
+        //現在位置が正しいか確認
+        if (this->CheckMove(x, y) == false)
+        {
+            return;
+        }
 
         //現在のマスの訪問回数を増やす
         this->visitCount[y][x]++;
@@ -545,6 +559,22 @@ namespace AI
             return;
         }
 
+        //-------------------------------------------------------------
+        //魔王の位置が通行可能か確認
+        //-------------------------------------------------------------
+
+        //ドラゴンが壁や家の上にいる場合
+        if (this->CheckMove(this->playerX, this->playerY) == false)
+        {
+            //追跡を中断
+            this->chasing = false;
+
+            //通常の巡回に戻る
+            this->Patrol();
+
+            return;
+        }
+
         //魔王の位置を目標にする
         this->goalX = this->playerX;
         this->goalY = this->playerY;
@@ -574,6 +604,29 @@ namespace AI
             return;
         }
 
+        //-------------------------------------------------------------
+        //魔王タスクを取得
+        //-------------------------------------------------------------
+        Player::Object::SP player =
+            ge->GetTask<Player::Object>(
+                Player::defGroupName,
+                Player::defName
+            );
+
+        if (player == nullptr)
+        {
+            return;
+        }
+
+        //-------------------------------------------------------------
+        //ドラゴンの飛行中は攻撃しない
+        //-------------------------------------------------------------
+        if (player->IsFlying())
+        {
+            return;
+        }
+
+        //魔王との位置関係
         int dx = this->playerX - this->enemy->mapX;
         int dy = this->playerY - this->enemy->mapY;
 
@@ -608,7 +661,34 @@ namespace AI
     //-------------------------------------------------------------------------
     void Object::UpDate()
     {
+        //-------------------------------------------------------------
+        //ゲームタスクを取得
+        //-------------------------------------------------------------
+        auto game = ge->GetTask<Game::Object>(
+            Game::defGroupName,
+            Game::defName
+        );
+
+        if (game == nullptr)
+        {
+            return;
+        }
+
+        //ゲームが終了している場合
+        if (game->gameEnd)
+        {
+            return;
+        }
+
+        //CPU戦以外ではAIを動かさない
+        if (game->cpuBattle == false)
+        {
+            return;
+        }
+
+        //-------------------------------------------------------------
         //勇者を取得
+        //-------------------------------------------------------------
         if (this->enemy == nullptr)
         {
             this->enemy = ge->GetTask<Enemy::Object>(
@@ -662,6 +742,29 @@ namespace AI
         if (this->enemy->moving == true)
         {
             return;
+        }
+
+        //-------------------------------------------------------------
+        //ドラゴンの飛行中の処理
+        //-------------------------------------------------------------
+        if (player->IsFlying())
+        {
+            //魔王が壁や家の上にいる場合
+            if (this->CheckMove(
+                this->playerX,
+                this->playerY
+            ) == false)
+            {
+                //追跡を中断
+                this->chasing = false;
+
+                //通路を巡回する
+                this->Patrol();
+
+                this->aiCnt++;
+
+                return;
+            }
         }
 
         //-------------------------------------------------------------

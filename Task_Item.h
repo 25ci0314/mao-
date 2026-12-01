@@ -17,7 +17,8 @@ namespace Item
         Item_Stop,       //動きを止める
         Item_Speed,      //スピードアップ
         Item_Power,      //攻撃力アップ
-        Item_Package     //荷物
+        Item_Package,    //荷物
+        Item_Question    //？マーク
     };
 
     //アイテムの情報
@@ -60,6 +61,9 @@ namespace Item
 
         //荷物の画像
         DG::Image::SP img;
+
+        //勇者専用アイテムの画像
+        DG::Image::SP itemImg;
     };
 
     class Object : public BTask
@@ -107,6 +111,15 @@ namespace Item
 
         //勇者が持っているアイテム
         ItemType heroItem;
+
+        //ルーレットの残り時間
+        int rouletteTimer;
+
+        //ルーレットの更新
+        void Roulette_Update();
+
+        //アイテム画像の切り取り範囲
+        ML::Box2D GetItemSrc(ItemType type);
 
         //動きを止める時間
         int stopTimer;

@@ -14,6 +14,31 @@
 #include "Task_AI.h"
 #include "Task_Item.h"
 
+//-------------------------------------------------------------------
+//タイトル画面のゲームモード
+//-------------------------------------------------------------------
+namespace Title
+{
+    //対戦モード
+    enum class BattleMode
+    {
+        TwoPlayer,
+        CPU
+    };
+
+    extern BattleMode battleMode;
+
+    //移動モード
+    enum class MoveMode
+    {
+        Foot,
+        Horse,
+        Doragon
+    };
+
+    extern MoveMode moveMode;
+}
+
 namespace Game
 {
     Resource::WP Resource::instance;
@@ -32,7 +57,10 @@ namespace Game
     //-------------------------------------------------------------------
     bool Resource::Initialize()
     {
-        bgm::LoadFile("normal_bgm","./data/sound/bgm/ゆるくておそい天国と地獄.mp3");
+        bgm::LoadFile(
+            "normal_bgm",
+            "./data/sound/bgm/ゆるくておそい天国と地獄.mp3"
+        );
 
         this->imgSU =
             DG::Image::Create("./data/image/数文字素材02.png");
@@ -67,6 +95,13 @@ namespace Game
         InitRandom();
 
         //---------------------------------------------------------------
+        //ゲームモードの初期化
+        //---------------------------------------------------------------
+
+        //タイトルで選択したモードを取得
+        Mode_Initialize();
+
+        //---------------------------------------------------------------
         //所持金・借金の初期化
         //---------------------------------------------------------------
 
@@ -74,7 +109,7 @@ namespace Game
         this->money = 0;
 
         //魔王の初期借金
-        this->debt = INITIAL_DEBT;
+        this->debt = 10000;
 
         //---------------------------------------------------------------
         //ゲーム終了関係の初期化
@@ -104,6 +139,8 @@ namespace Game
         //---------------------------------------------------------------
 
         //制限時間を3分に設定
+        this->limit = 60 * 60 * 3;
+
         this->time = this->limit;
 
         //UIタスク生成
@@ -128,19 +165,111 @@ namespace Game
         auto player = Player::Object::Create(true);
 
         //勇者生成
-        auto Enemy = Enemy::Object::Create(true);
+        auto enemy = Enemy::Object::Create(true);
 
         //アイテム・荷物生成
         auto item = Item::Object::Create(true);
 
+        //---------------------------------------------------------------
+        //勇者の操作モードを設定
+        //---------------------------------------------------------------
+
+        if (enemy != nullptr)
+        {
+            //CPU戦の場合はAI操作
+            //二人対戦の場合はプレイヤー操作
+            enemy->SetAIControl(cpuBattle);
+        }
+
+        //---------------------------------------------------------------
         //勇者AI生成
-        auto AI = AI::Object::Create(true);
+        //---------------------------------------------------------------
+
+        //CPU戦の場合のみ勇者AIを生成する
+        if (cpuBattle)
+        {
+            auto AI = AI::Object::Create(true);
+        }
 
         //★タスクの生成
 
         bgm::Play("normal_bgm");
 
         return true;
+    }
+
+    //-------------------------------------------------------------------
+    //タイトルで選択したゲームモードを取得
+    //-------------------------------------------------------------------
+    void Object::Mode_Initialize()
+    {
+        //---------------------------------------------------------------
+        //対戦モードの設定
+        //---------------------------------------------------------------
+
+        //CPU戦
+        if (Title::battleMode == Title::BattleMode::CPU)
+        {
+            cpuBattle = true;
+        }
+
+        //二人対戦
+        else
+        {
+            cpuBattle = false;
+        }
+
+        //---------------------------------------------------------------
+        //移動モードの設定
+        //---------------------------------------------------------------
+
+        //徒歩モード
+        if (Title::moveMode == Title::MoveMode::Foot)
+        {
+            moveMode = MoveMode::Foot;
+        }
+
+        //馬車モード
+        else if (Title::moveMode == Title::MoveMode::Horse)
+        {
+            moveMode = MoveMode::Horse;
+        }
+
+        //ドラゴンモード
+        else if (Title::moveMode == Title::MoveMode::Doragon)
+        {
+            moveMode = MoveMode::Doragon;
+        }
+
+        //モードが設定されていない場合
+        else
+        {
+            moveMode = MoveMode::Foot;
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //徒歩モードか確認
+    //-------------------------------------------------------------------
+    bool Object::IsFootMode()
+    {
+        return moveMode == MoveMode::Foot;
+    }
+
+    //-------------------------------------------------------------------
+    //馬車モードか確認
+    //-------------------------------------------------------------------
+    bool Object::IsHorseMode()
+    {
+        return moveMode == MoveMode::Horse;
+    }
+
+    //-------------------------------------------------------------------
+    //ドラゴンモードか確認
+    //-------------------------------------------------------------------
+    bool Object::IsDoragonMode()
+    {
+        return moveMode == MoveMode::Doragon;
     }
 
     //-------------------------------------------------------------------

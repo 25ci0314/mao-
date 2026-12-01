@@ -1,5 +1,8 @@
 #include "MyPG.h"
 #include "Task_Enemy.h"
+#include "Task_Board.h"
+#include "Task_Game.h"
+#include "Task_Item.h"
 
 namespace Enemy
 {
@@ -192,6 +195,7 @@ namespace Enemy
         UpdateMotion(Motion::Idle);
 
         // AIで勇者を操作する
+        // Game側で対戦モードに合わせて変更する
         aiControl = true;
 
         return true;
@@ -202,8 +206,41 @@ namespace Enemy
     // ==============================
     void Object::UpDate()
     {
+        // ゲームタスクを取得
+        auto game = ge->GetTask<Game::Object>(
+            Game::defGroupName,
+            Game::defName
+        );
+
+        // ゲームが終了している場合
+        if (game != nullptr)
+        {
+            if (game->gameEnd)
+            {
+                return;
+            }
+        }
+
         // 攻撃状態や硬直時間を更新する
         UpdateActionState();
+
+        // ==============================
+        // 移動速度の更新
+        // ==============================
+        Speed_Update();
+
+        // ==============================
+        // アイテムの取得
+        // ==============================
+        Item_Update();
+
+        // ==============================
+        // 二人対戦の場合
+        // ==============================
+        if (aiControl == false)
+        {
+            PlayerControl();
+        }
 
         // 移動していたかを保存する
         bool wasMoving = moving;
@@ -213,6 +250,9 @@ namespace Enemy
         {
             Move();
         }
+
+        // 移動後のアイテム取得
+        Item_Update();
 
         // ==============================
         // 歩行アニメーションの更新
@@ -265,10 +305,192 @@ namespace Enemy
     }
 
     // ==============================
+ // 2Pプレイヤーの操作
+ // ==============================
+    void Object::PlayerControl()
+    {
+        // 2Pコントローラーの入力を取得
+        auto inp = ge->in2->GetState();
+
+        // マップタスクを取得
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName,
+            Board::defName
+        );
+
+        // アイテムタスクを取得
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
+        if (board == nullptr)
+        {
+            return;
+        }
+
+        // ==============================
+        // アイテム使用
+        // ==============================
+        if (inp.B2.down)
+        {
+            if (!moving && CanMove())
+            {
+                if (item != nullptr)
+                {
+                    item->UseHeroItem(mapX, mapY);
+                }
+            }
+        }
+
+        // 移動中の場合
+        if (moving)
+        {
+            return;
+        }
+
+        // 攻撃中や硬直中の場合
+        if (CanMove() == false)
+        {
+            return;
+        }
+
+        // ==============================
+        // 移動方向を決める
+        // ==============================
+
+        int dx = 0;
+        int dy = 0;
+
+        // 左方向
+        if (inp.LStick.BL.on)
+        {
+            direction = Direction::Left;
+            dx = -1;
+        }
+
+        // 右方向
+        else if (inp.LStick.BR.on)
+        {
+            direction = Direction::Right;
+            dx = 1;
+        }
+
+        // 上方向
+        else if (inp.LStick.BU.on)
+        {
+            direction = Direction::Up;
+            dy = -1;
+        }
+
+        // 下方向
+        else if (inp.LStick.BD.on)
+        {
+            direction = Direction::Down;
+            dy = 1;
+        }
+
+        // ==============================
+        // 攻撃
+        // ==============================
+        if (inp.B1.down)
+        {
+            if (IsAttackReady())
+            {
+                StartEnemyAttack();
+
+                return;
+            }
+        }
+
+        // ==============================
+        // 移動
+        // ==============================
+
+        // 移動入力がない場合
+        if (dx == 0 && dy == 0)
+        {
+            return;
+        }
+
+        // 移動先が壁の場合
+        if (board->IsWall(mapX + dx, mapY + dy))
+        {
+            return;
+        }
+
+        // 移動方向を設定
+        SetMoveDirection(dx, dy);
+    }
+    // ==============================
+    // アイテムの取得
+    // ==============================
+    void Object::Item_Update()
+    {
+        // アイテムタスクを取得
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
+        if (item == nullptr)
+        {
+            return;
+        }
+
+        // マスの途中では取得しない
+        if (moving)
+        {
+            return;
+        }
+
+        // 勇者の現在位置にあるアイテムを取得
+        item->PickupHeroItem(mapX, mapY);
+    }
+
+    // ==============================
+    // 移動速度の更新
+    // ==============================
+    void Object::Speed_Update()
+    {
+        // アイテムタスクを取得
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
+        // アイテムタスクがない場合
+        if (item == nullptr)
+        {
+            SetMoveSpeed(2.0f);
+
+            return;
+        }
+
+        // 速度上昇アイテムを使用中
+        if (item->IsSpeedUp())
+        {
+            SetMoveSpeed(3.0f);
+        }
+
+        // 通常時
+        else
+        {
+            SetMoveSpeed(2.0f);
+        }
+    }
+
+    // ==============================
     // 勇者の描画処理
     // ==============================
     void Object::Render2D_AF()
     {
+        // 画像が存在しない場合
+        if (res == nullptr)
+        {
+            return;
+        }
+
         // 画像の何行目を使用するか
         int dir = 0;
 
@@ -374,10 +596,10 @@ namespace Enemy
                 // 右向きの攻撃
                 // ==========================
                 {
-                     ML::Box2D(0,   340, 145, 130),
-                     ML::Box2D(145, 340, 150, 130),
-                     ML::Box2D(295, 340, 185, 130),
-                     ML::Box2D(480, 340, 140, 130)
+                    ML::Box2D(0,   340, 145, 130),
+                    ML::Box2D(145, 340, 150, 130),
+                    ML::Box2D(295, 340, 185, 130),
+                    ML::Box2D(480, 340, 140, 130)
                 },
 
                 // ==========================
