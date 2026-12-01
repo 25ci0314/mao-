@@ -86,7 +86,7 @@ namespace Game
         int debt;
 
         //初期借金額
-        static const int INITIAL_DEBT = 10000;
+        static const int INITIAL_DEBT = 10000;      //←これなんで静的変数（const + static）なん？
 
         //荷物を持っていない状態で被弾した際の治療費
         static const int MEDICAL_COST = 1000;

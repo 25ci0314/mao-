@@ -7,6 +7,7 @@
 #include "Task_Board.h"
 #include "Task_Item.h"
 #include "Task_Player.h"
+#include "Task_Enemy.h"
 
 namespace UI
 {
@@ -117,12 +118,16 @@ namespace UI
         //---------------------------------------------------------------
         //残り時間の描画
         //---------------------------------------------------------------
-
         this->Timer_Render(
             this->tPos.x,
             this->tPos.y,
             this->time
         );
+
+        //-------------------------------------------------------------------
+        //所持荷物の価値（HP）描画
+        //-------------------------------------------------------------------
+        this->PackagePrice_Render(ppPos.x, ppPos.y, pPrice);
 
         //---------------------------------------------------------------
         //所持金と残り返済額を描画
@@ -138,13 +143,12 @@ namespace UI
     }
 
     //-------------------------------------------------------------------
-    //文字変換
+    //文字変換（シート未完成）
     //-------------------------------------------------------------------
     BChara::DrawInfo Object::font_ward(int ward_)
     {
         ML::Color defColor(1, 1, 1, 1);
 
-        int size = 2;
 
         BChara::DrawInfo ward[] =
         {
@@ -293,6 +297,87 @@ namespace UI
                 px_ + (this->size * 8 * 2),
                 py_
             );
+
+            this->res->font->Draw(dw.draw, dw.src);
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //所持荷物の価値（HP）描画
+    //-------------------------------------------------------------------
+    void Object::PackagePrice_Render(int ppx_, int ppy_, int pp_) {
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
+        //画像が存在しない場合は描画しない
+        if (res == nullptr || res->font == nullptr)
+        {
+            return;
+        }
+
+        //数字の範囲外防止
+        if (pp_ < 0)
+        {
+            pp_ = 0;
+        }
+
+        if (pp_ > 9999)
+        {
+            pp_ = 9999;
+        }
+
+        //仮処理（ゲージ化予定）
+        int h, t, w;
+        //---------------------------------------------------------------
+        //1000の位
+        //---------------------------------------------------------------
+        {
+            h = pp_ / 1000;
+
+            BChara::DrawInfo dh = this->font_number(h);
+
+            dh.draw.Offset(ppx_, ppy_);
+
+            this->res->font->Draw(dh.draw, dh.src);
+        }
+
+        //---------------------------------------------------------------
+        //100の位
+        //---------------------------------------------------------------
+        {
+            h = (pp_ % 1000) / 100;
+
+            BChara::DrawInfo dh = this->font_number(h);
+
+            dh.draw.Offset(ppx_ + (this->size * 8), ppy_);
+
+            this->res->font->Draw(dh.draw, dh.src);
+        }
+
+        //---------------------------------------------------------------
+        //10の位
+        //---------------------------------------------------------------
+        {
+            t = (pp_ % 100) / 10;
+
+            BChara::DrawInfo dt = this->font_number(t);
+
+            dt.draw.Offset(ppx_ + (this->size * 8 * 2), ppy_);
+
+            this->res->font->Draw(dt.draw, dt.src);
+        }
+
+        //---------------------------------------------------------------
+        //1の位
+        //---------------------------------------------------------------
+        {
+            w = pp_ % 10;
+
+            BChara::DrawInfo dw = this->font_number(w);
+
+            dw.draw.Offset(ppx_ + (this->size * 8 * 3), ppy_);
 
             this->res->font->Draw(dw.draw, dw.src);
         }
