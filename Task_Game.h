@@ -128,7 +128,6 @@ namespace Game
         //魔王の借金
         int debt;
 
-<<<<<<< HEAD
         //初期借金額
         static const int INITIAL_DEBT = 10000;      //←これなんで静的変数（const + static）なん？
 
@@ -136,9 +135,8 @@ namespace Game
         static const int MEDICAL_COST = 1000;
 
         //残りの返済額を取得
-=======
         //残り返済額を取得
->>>>>>> 99b6f7f (ゲーム本編いじくりまくった（土日進捗）)
+
         int GetRemainingDebt();
 
         //借金を増やす
