@@ -88,6 +88,9 @@ namespace UI
         //”š•ÏŠ·
         BChara::DrawInfo font_number(int num_);
 
+        //•`‰æ”šŒvZ
+        void Number_Process(int nx_, int ny_, int n_);
+
         //c‚èŠÔ•`‰æ
         void Timer_Render(int px_, int py_, int time_);
 
@@ -99,9 +102,7 @@ namespace UI
         ML::Vec2 ppPos;
 
         //‰×•¨‰¿’ló‚¯æ‚è•Ï”
-        int pPrice;
-
-        void PackagePrice_Render(int ppx_, int ppy_, int pp_);
+        void PackagePrice_Render(int ppx_, int ppy_);
 
         //---------------------------------------------------------------
         //Š‹àEØ‹àUI
