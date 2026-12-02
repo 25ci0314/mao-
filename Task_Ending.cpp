@@ -171,7 +171,11 @@ namespace  Ending
 			this->logPX = logPX - 2;
 			this->Spy = Spy + 10;
 		}
-		
+
+		/*auto inp = ge->in1->GetState();
+		if (inp.S1.down) {
+			this->time = 0;
+		}*/
 
 		this->Tcnt++;
 		this->timecnt++;
@@ -270,7 +274,7 @@ namespace  Ending
 			}
 			//Žc‚è‚Ì•ÔÏŠz‚Ì•\Ž¦
 			if (Tcnt > 75) {
-				ML::Box2D textBox2(600, 500, 600 * 2, 600 * 2);
+				ML::Box2D textBox2(600, 465, 600 * 2, 600 * 2);
 				string  text2 = to_string(this->s);
 				res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));
 			}
