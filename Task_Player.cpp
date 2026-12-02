@@ -1611,7 +1611,7 @@ namespace Player
         float centerY = posY + 26.0f;
 
         //â~å`ÉQÅ[ÉWÇÃîºåa
-        float radius = 20.0f;
+        float radius = 16.0f;
 
         //åªç›ÇÃÉQÅ[ÉWó 
         int gauge = deliveryTimer * 60 / 120;

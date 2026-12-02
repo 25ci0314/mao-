@@ -470,13 +470,13 @@ namespace Enemy
         // 速度上昇アイテムを使用中
         if (item->IsSpeedUp())
         {
-            SetMoveSpeed(3.0f);
+            SetMoveSpeed(10.0f);
         }
 
         // 通常時
         else
         {
-            SetMoveSpeed(2.0f);
+            SetMoveSpeed(3.0f);
         }
     }
 
