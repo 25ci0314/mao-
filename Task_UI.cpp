@@ -123,7 +123,7 @@ namespace UI
         //-------------------------------------------------------------------
         //Š‰×•¨‚Ì‰¿’liHPj•`‰æ
         //-------------------------------------------------------------------
-        //this->PackagePrice_Render(ppPos.x, ppPos.y, pPrice);
+        this->PackagePrice_Render(ppPos.x, ppPos.y);
 
         //---------------------------------------------------------------
         //Š‹à‚Æc‚è•ÔÏŠz‚Ì•`‰æ
@@ -302,9 +302,83 @@ namespace UI
     }
 
     //-------------------------------------------------------------------
+    //”š•`‰æ•ÏŠ·
+    //-------------------------------------------------------------------
+    void Object::Number_Process(int nx_, int ny_, int n_) {
+        //‰æ‘œ‚ª‘¶İ‚µ‚È‚¢ê‡‚Í•`‰æ‚µ‚È‚¢
+        if (res == nullptr || res->font == nullptr)
+        {
+            return;
+        }
+
+        //”š‚Ì”ÍˆÍŠO–h~
+        if (n_ < 0)
+        {
+            n_ = 0;
+        }
+
+        if (n_ > 9999)
+        {
+            n_ = 9999;
+        }
+        //---------------------------------------------------------------
+        //‰¼ˆ—iƒQ[ƒW‰»—\’èj
+        //---------------------------------------------------------------
+        int h, t, w;
+        //1000‚ÌˆÊ
+        {
+            h = n_ / 1000;
+
+            BChara::DrawInfo dh = this->font_number(h);
+
+            dh.draw.Offset(nx_, ny_);
+
+            this->res->font->Draw(dh.draw, dh.src);
+        }
+
+        //100‚ÌˆÊ
+        {
+            h = (n_ % 1000) / 100;
+
+            BChara::DrawInfo dh = this->font_number(h);
+
+            dh.draw.Offset(nx_ + (this->size * 8), ny_);
+
+            this->res->font->Draw(dh.draw, dh.src);
+        }
+
+        //10‚ÌˆÊ
+        {
+            t = (n_ % 100) / 10;
+
+            BChara::DrawInfo dt = this->font_number(t);
+
+            dt.draw.Offset(nx_ + (this->size * 8 * 2), ny_);
+
+            this->res->font->Draw(dt.draw, dt.src);
+        }
+
+        //1‚ÌˆÊ
+        {
+            w = n_ % 10;
+
+            BChara::DrawInfo dw = this->font_number(w);
+
+            dw.draw.Offset(nx_ + (this->size * 8 * 3), ny_);
+
+            this->res->font->Draw(dw.draw, dw.src);
+        }
+    }
+
+    //-------------------------------------------------------------------
     //Š‰×•¨‚Ì‰¿’liHPj•`‰æ
     //-------------------------------------------------------------------
-    void Object::PackagePrice_Render(int ppx_, int ppy_, int pp_) {
+    void Object::PackagePrice_Render(int ppx_, int ppy_) {
+        //‰æ‘œ‚ª‘¶İ‚µ‚È‚¢ê‡‚Í•`‰æ‚µ‚È‚¢
+        if (res == nullptr || res->font == nullptr)
+        {
+            return;
+        }
         auto item = ge->GetTask<Item::Object>(
             Item::defGroupName,
             Item::defName
@@ -315,70 +389,12 @@ namespace UI
             Player::defName
         );
 
-
-
-        //‰æ‘œ‚ª‘¶İ‚µ‚È‚¢ê‡‚Í•`‰æ‚µ‚È‚¢
-        if (res == nullptr || res->font == nullptr)
-        {
-            return;
+        if (pl->hasPackage) {
+            this->Number_Process(ppx_, ppy_, pl->packageValue);
         }
 
-        //”š‚Ì”ÍˆÍŠO–h~
-        if (pp_ < 0)
-        {
-            pp_ = 0;
-        }
-
-        if (pp_ > 9999)
-        {
-            pp_ = 9999;
-        }
-        //---------------------------------------------------------------
-        //‰¼ˆ—iƒQ[ƒW‰»—\’èj
-        //---------------------------------------------------------------
-        int h, t, w;
-        //1000‚ÌˆÊ
-        {
-            h = pp_ / 1000;
-
-            BChara::DrawInfo dh = this->font_number(h);
-
-            dh.draw.Offset(ppx_, ppy_);
-
-            this->res->font->Draw(dh.draw, dh.src);
-        }
-
-        //100‚ÌˆÊ
-        {
-            h = (pp_ % 1000) / 100;
-
-            BChara::DrawInfo dh = this->font_number(h);
-
-            dh.draw.Offset(ppx_ + (this->size * 8), ppy_);
-
-            this->res->font->Draw(dh.draw, dh.src);
-        }
-
-        //10‚ÌˆÊ
-        {
-            t = (pp_ % 100) / 10;
-
-            BChara::DrawInfo dt = this->font_number(t);
-
-            dt.draw.Offset(ppx_ + (this->size * 8 * 2), ppy_);
-
-            this->res->font->Draw(dt.draw, dt.src);
-        }
-
-        //1‚ÌˆÊ
-        {
-            w = pp_ % 10;
-
-            BChara::DrawInfo dw = this->font_number(w);
-
-            dw.draw.Offset(ppx_ + (this->size * 8 * 3), ppy_);
-
-            this->res->font->Draw(dw.draw, dw.src);
+        if (pl->hasPackage2) {
+            this->Number_Process(ppx_, ppy_ + 30, pl->packageValue2);
         }
     }
 
