@@ -23,6 +23,7 @@ namespace  Ending
 		static   WP  instance;
 		static  Resource::SP  Create();
 		//‹¤—L‚·‚é•Ï”‚Í‚±‚±‚É’Ç‰Á‚·‚é
+		DG::Font::SP TestFont;
 		DG::Image::SP  imgHensai, imgBG, imgMaoju, imgUI, imgSatu, imgRotou, imgE, imgAme, imgNZ, imgNH;
 	};
 	//-------------------------------------------------------------------
@@ -62,7 +63,7 @@ namespace  Ending
 		int			ET;
 		int			times;
 		ML::Box2D			hitBase;
-		DG::Font::SP TestFont;
+		
 
 	};
 }

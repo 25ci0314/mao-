@@ -28,6 +28,8 @@ namespace  Ending
 		this->imgHensai = DG::Image::Create("./data/image/返済ロゴ.png");
 		this->imgNZ = DG::Image::Create("./data/image/残り時間.png");
 		this->imgNH = DG::Image::Create("./data/image/残り返済額.png");
+		this->TestFont =
+			DG::Font::Create("HG丸ｺﾞｼｯｸM-PRO", 30, 30);
 		
 		//サウンドエフェクト
 		se::LoadFile("push", "./data/sound/se/将棋・駒を指す03改良版.wav");
@@ -86,6 +88,7 @@ namespace  Ending
 		this->hitBase = ML::Box2D(-60, -45, 120, 90);
 		PosX = 640;
 		PosY = 610;
+		this->times = 0;
 		this->timecnt = 0;
 		this->logPX = 0;
 		this->Spy = 0;
@@ -96,8 +99,10 @@ namespace  Ending
 		srand((unsigned)time(NULL));
 		return  true;
 
-		this->TestFont =
-			DG::Font::Create("HG丸ｺﾞｼｯｸM-PRO", 30, 30);
+	
+		//UIタスク生成
+		
+		
 	}
 	//-------------------------------------------------------------------
 	//「終了」タスク消滅時に１回だけ行う処理
@@ -179,12 +184,12 @@ namespace  Ending
 	void  Object::Render2D_AF()
 	{
 		//ゲームを取得
-		auto game = ge->GetTask<Game::Object>(
+		/*auto game = ge->GetTask<Game::Object>(
 			Game::defGroupName,
 			Game::defName
-		);
+		);*/
 
-
+		
 
 		//返済成功
 		if (BChara::winner == 0){
@@ -212,6 +217,9 @@ namespace  Ending
 					this->res->imgHensai->Draw(draw, src);
 				}
 			}
+
+
+			
 		}
 
 		//失敗時
@@ -281,7 +289,9 @@ namespace  Ending
 		}
 
 
-
+			ML::Box2D textBox2(600, 350, 480 * 2, 400 * 2);
+			string  text2 = to_string(this->times);
+			res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));
 
 	}
 	
