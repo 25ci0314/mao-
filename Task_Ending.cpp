@@ -29,7 +29,7 @@ namespace  Ending
 		this->imgNZ = DG::Image::Create("./data/image/残り時間.png");
 		this->imgNH = DG::Image::Create("./data/image/残り返済額.png");
 		this->TestFont =
-			DG::Font::Create("HG丸ｺﾞｼｯｸM-PRO", 30, 30);
+			DG::Font::Create("HG丸ｺﾞｼｯｸM-PRO", 30, 50);
 		
 		//サウンドエフェクト
 		se::LoadFile("push", "./data/sound/se/将棋・駒を指す03改良版.wav");
@@ -100,9 +100,6 @@ namespace  Ending
 		return  true;
 
 	
-		//UIタスク生成
-		
-		
 	}
 	//-------------------------------------------------------------------
 	//「終了」タスク消滅時に１回だけ行う処理
@@ -184,12 +181,13 @@ namespace  Ending
 	void  Object::Render2D_AF()
 	{
 		//ゲームを取得
-		/*auto game = ge->GetTask<Game::Object>(
+		auto game = ge->GetTask<Game::Object>(
 			Game::defGroupName,
 			Game::defName
-		);*/
+		);
 
-		
+		this->times = game->resultTime;
+		this->s = game->resultRemainingDebt;
 
 		//返済成功
 		if (BChara::winner == 0){
@@ -270,8 +268,15 @@ namespace  Ending
 				ML::Box2D src(0, 0, 2172, 724);
 				this->res->imgNH->Draw(draw, src);
 			}
+			//残りの返済額の表示
+			if (Tcnt > 75) {
+				ML::Box2D textBox2(600, 500, 600 * 2, 600 * 2);
+				string  text2 = to_string(this->s);
+				res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));
+			}
 		}
 
+		//残り時間
 		if (Tcnt > 75) {
 			ML::Box2D draw(1080 / 5, 720/2-30, 2172 / 8, 724 / 8);
 			ML::Box2D src(0, 0, 2172, 724);
@@ -288,11 +293,11 @@ namespace  Ending
 			}
 		}
 
-
-			ML::Box2D textBox2(600, 350, 480 * 2, 400 * 2);
+		if (Tcnt > 75) {
+			ML::Box2D textBox2(600, 350, 600 * 2, 600 * 2);
 			string  text2 = to_string(this->times);
 			res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));
-
+		}
 	}
 	
 	//★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★

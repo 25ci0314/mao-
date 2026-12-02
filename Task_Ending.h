@@ -62,6 +62,7 @@ namespace  Ending
 		int			Tcnt;
 		int			ET;
 		int			times;
+		int			s;
 		ML::Box2D			hitBase;
 		
 
