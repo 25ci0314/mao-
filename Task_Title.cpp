@@ -79,7 +79,7 @@ namespace  Title {
 		this->space = DG::Image::Create ("./data/image/key.png");//スペースキーをおしてね
 		this->pageback = DG::Image::Create ("./data/image/pageback.png");//前のページへ
 		this->pagemoveon = DG::Image::Create ("./data/image/pagemoveon.png");//次のページへ
-		this->erabe = DG::Image::Create ("./data/image/選べ!.png");//次のページへ
+		this->erabe = DG::Image::Create ("./data/image/選べ!.png");//選べ！
 		this->GB = DG::Image::Create ("./data/image/GB.png");//背景画像
 		return true;
 	}
@@ -105,6 +105,7 @@ namespace  Title {
 		this->space.reset ();
 		this->pageback.reset ();
 		this->pagemoveon.reset ();
+		this->erabe.reset ();
 		this->GB.reset ();
 		
 		return true;
@@ -451,6 +452,14 @@ namespace  Title {
 		}
 		//モードセレクト状態のとき
 		if (state == TitleState::ModeSelect) {
+			//選べ!
+			{
+				ML::Box2D  draw (240, 0, 800, 200);
+				ML::Box2D  src (0, 0, 404, 102);
+
+				draw.Offset (0, 0);
+				this->res->erabe->Draw (draw, src);
+			}
 			// 足画像
 			{
 				ML::Box2D draw;
