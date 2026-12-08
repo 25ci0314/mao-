@@ -368,22 +368,7 @@ namespace  Title {
 
 			
 		}
-		/*現在の状態を表示 (通常モード)
-		if (gameMode == GameMode::Normal)
-		{
-			ML::Box2D  draw(0, 0, 500, 200);
-			ML::Box2D  src(0, 0, 2172, 724);
-			draw.Offset(0, 0);
-			this->res->tuuzyoumode1->Draw(draw, src);
-		}
-		//現在の状態を表示(ランダムモード)
-
-		if (gameMode == GameMode::Random) {
-			ML::Box2D  draw(10, 0, 500, 200);
-			ML::Box2D  src(0, 0, 2172, 724);
-			draw.Offset(0, 0);
-			this->res->randommode1->Draw(draw, src);
-		}*/
+		
 
 		//タイトル状態のとき
 		if (state == TitleState::Title) {
@@ -409,7 +394,7 @@ namespace  Title {
 					draw = ML::Box2D (0, 300, 350, 200);
 				}
 
-				ML::Box2D src (0, 0, 1536, 1024);
+				ML::Box2D src (0, 0, 1774, 887);
 				this->res->ruru->Draw (draw, src);
 			}
 			//二人で対戦画像
@@ -443,7 +428,7 @@ namespace  Title {
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D (650, 550, 378, 180);
+					draw = ML::Box2D (650, 540, 378, 195);
 				}
 
 				ML::Box2D src (0, 0, 1536, 1024);
