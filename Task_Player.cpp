@@ -1558,7 +1558,7 @@ namespace Player
 
             src = ML::Box2D(
                 500 + frame * 290,
-                dragonY[dir],
+                dragonY[dir]-5,
                 290,
                 181
             );
