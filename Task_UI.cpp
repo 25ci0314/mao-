@@ -333,7 +333,7 @@ namespace UI
         //バー背景
         {
             ML::Box2D draw(nx_-16, ny_-16, 96 * this->size, 32 / 4 * this->size);
-            ML::Box2D src(0, 32 * 2, 96, 32);
+            ML::Box2D src(4, 32 * 2, 96 - (4 * 2), 32);
             this->res->gauge->Draw(draw, src);
         }
         //バー本体
