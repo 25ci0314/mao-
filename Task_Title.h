@@ -36,6 +36,7 @@ namespace  Title
 		DG::Image::SP	setumei0;//説明画像1ページ
 		DG::Image::SP	setumei1;//説明画像2ページ
 		DG::Image::SP	setumei2;//説明画像3ページ
+		DG::Image::SP	setumei3;//説明画像4ページ
 		DG::Image::SP	foot;//足
 		DG::Image::SP	horse;//馬
 		DG::Image::SP	doragon;//ドラゴン

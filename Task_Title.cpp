@@ -28,7 +28,7 @@ namespace  Title {
 		explanation0,//説明ページ1
 		explanation1,//説明ページ2
 		explanation2,//説明ページ3
-
+		explanation3,//説明ページ4
 	};
 
 	TitleState state = TitleState::Title;
@@ -58,9 +58,9 @@ namespace  Title {
 		this->kyanseru = DG::Image::Create ("./data/image/kyanseru.png"); //キャンセルボタン画像
 		this->state = DG::Image::Create ("./data/image/state.png");//運ゲーか通常かを分ける
 		this->ruru = DG::Image::Create ("./data/image/ru-ru.png");//モード選択画像
-		
-		
-		
+
+
+
 		this->twobattle = DG::Image::Create ("./data/image/twobattle.png");//二人対戦画像
 		this->foottwo = DG::Image::Create ("./data/image/foottwobattle.png");//徒歩モードの二人対戦画像
 		this->horsetwo = DG::Image::Create ("./data/image/horsetwobattle.png");//馬モードの二人対戦画像
@@ -73,6 +73,7 @@ namespace  Title {
 		this->setumei0 = DG::Image::Create ("./data/image/魔王城の借用書騒動.png");//説明画像1ページ
 		this->setumei1 = DG::Image::Create ("./data/image/setumei.png");//説明画像2ページ
 		this->setumei2 = DG::Image::Create ("./data/image/setumei01.png");//説明画像3ページ
+		this->setumei3 = DG::Image::Create ("./data/image/setumei02.png");//説明画像3ページ
 		this->foot = DG::Image::Create ("./data/image/foot.jpg");//足
 		this->horse = DG::Image::Create ("./data/image/horse.png");//馬
 		this->doragon = DG::Image::Create ("./data/image/doragon.png");//ドラゴン
@@ -99,6 +100,7 @@ namespace  Title {
 		this->setumei0.reset ();
 		this->setumei1.reset ();
 		this->setumei2.reset ();
+		this->setumei3.reset ();
 		this->foot.reset ();
 		this->horse.reset ();
 		this->doragon.reset ();
@@ -107,7 +109,7 @@ namespace  Title {
 		this->pagemoveon.reset ();
 		this->erabe.reset ();
 		this->GB.reset ();
-		
+
 		return true;
 	}
 	//-------------------------------------------------------------------
@@ -257,21 +259,7 @@ namespace  Title {
 
 			}
 
-			/* はい
-			if (mPos.x >= 370 && mPos.x <= 600 &&
-				mPos.y >= 550 && mPos.y <= 615) {
 
-				state = TitleState::explanation2;
-				se::Play ("se5");
-			}*/
-
-			/* いいえ
-			else if (mPos.x >= 670 && mPos.x <= 890 &&
-				mPos.y >= 550 && mPos.y <= 615) {
-
-				state = TitleState::explanation0;
-				se::Play ("se5");
-			}*/
 			switch (state) {
 				// 説明画面1ページ
 			case TitleState::explanation0:
@@ -308,12 +296,28 @@ namespace  Title {
 
 				// 説明画面3ページ
 			case TitleState::explanation2:
+				// はい
+				if (mPos.x >= 670 && mPos.x <= 890 &&
+					mPos.y >= 550 && mPos.y <= 615) {
 
+					state = TitleState::explanation3;
+					se::Play ("se5");
+				}
+				// いいえ
+				else if (mPos.x >= 370 && mPos.x <= 600 &&
+					mPos.y >= 550 && mPos.y <= 615) {
+
+					state = TitleState::explanation1;
+					se::Play ("se5");
+				}
+				break;
+				// 説明画面4ページ
+			case TitleState::explanation3:
 				// いいえ
 				if (mPos.x >= 370 && mPos.x <= 600 &&
 					mPos.y >= 550 && mPos.y <= 615) {
 
-					state = TitleState::explanation1;
+					state = TitleState::explanation2;
 					se::Play ("se5");
 				}
 				break;
@@ -359,16 +363,14 @@ namespace  Title {
 	void  Object::Render2D_AF () {
 		//背景画像
 		if (state == TitleState::ModeSelect || state == TitleState::Title) {
-		
+
 			ML::Box2D  draw (0, 0, 1280, 780);
 			ML::Box2D  src (0, 0, 1536, 1024);
 
 			draw.Offset (0, 0);
 			this->res->img->Draw (draw, src);
-
-			
 		}
-		
+
 
 		//タイトル状態のとき
 		if (state == TitleState::Title) {
@@ -437,6 +439,15 @@ namespace  Title {
 		}
 		//モードセレクト状態のとき
 		if (state == TitleState::ModeSelect) {
+			//背景
+			if (state == TitleState::ModeSelect || state == TitleState::Title) {
+
+				ML::Box2D  draw (0, 0, 1280, 780);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->BG->Draw (draw, src);
+			}
 			//選べ!
 			{
 				ML::Box2D  draw (240, 0, 800, 200);
@@ -591,38 +602,9 @@ namespace  Title {
 					}
 				}
 			}
-			/*通常状態なら
-				if (battleMode == BattleMode::TwoPlayer) {
-					ML::Box2D draw(200, 200, 900, 250);
-					ML::Box2D  src(0, 0, 2172, 724);
 
-					draw.Offset(0, 0);
-					this->res->tuuzyoumode2->Draw(draw, src);
-				}
-				else {
-					ML::Box2D draw(200, 200, 900, 250);
-					ML::Box2D  src(0, 0, 2172, 724);
 
-					draw.Offset(0, 0);
-					this->res->tuuzyoumode3->Draw(draw, src);
-				}
-
-				if (battleMode == BattleMode::TwoPlayer) {
-					ML::Box2D draw(200, 200, 900, 250);
-					ML::Box2D  src(0, 0, 2172, 724);
-
-					draw.Offset(0, 0);
-					this->res->randommode2->Draw(draw, src);
-				}
-				else {
-					ML::Box2D draw(200, 200, 900, 250);
-					ML::Box2D  src(0, 0, 2172, 724);
-
-					draw.Offset(0, 0);
-					this->res->randommode3->Draw(draw, src);
-				}*/
-
-				//キャンセル画像
+			//キャンセル画像
 			{
 				ML::Box2D  draw (1180, 0, 100, 100);
 				ML::Box2D  src (0, 0, 1200, 1200);
@@ -738,7 +720,7 @@ namespace  Title {
 				ML::Box2D src (0, 0, 1300, 1300);
 				this->res->pageback->Draw (draw, src);
 			}
-		
+
 			//キャンセル画像
 			{
 				ML::Box2D  draw (1180, 0, 100, 100);
@@ -766,6 +748,25 @@ namespace  Title {
 
 				draw.Offset (0, 0);
 				this->res->setumei2->Draw (draw, src);
+			}
+			// はい画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 670 && mPos.x <= 890 &&
+					mPos.y >= 550 && mPos.y <= 615)
+					// 大きくする
+				{
+					draw = ML::Box2D (585, 540, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (600, 550, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 447, 447);
+				this->res->pagemoveon->Draw (draw, src);
 			}
 
 			// いいえ画像
@@ -796,7 +797,53 @@ namespace  Title {
 				this->res->kyanseru->Draw (draw, src);
 			}
 		}
+		//説明画面4ページ
+		if (state == TitleState::explanation3) {
+			//緑背景
+			{
+				ML::Box2D  draw (0, 0, 1280, 780);
+				ML::Box2D  src (0, 0, 1536, 1024);
 
+				draw.Offset (0, 0);
+				this->res->GB->Draw (draw, src);
+			}
+			//説明画面
+			{
+				ML::Box2D  draw (200, 0, 780, 560);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->setumei3->Draw (draw, src);
+			}
+
+			// いいえ画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 370 && mPos.x <= 600 &&
+					mPos.y >= 550 && mPos.y <= 615)
+					// 大きくする
+				{
+					draw = ML::Box2D (285, 540, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (300, 550, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 1300, 1300);
+				this->res->pageback->Draw (draw, src);
+			}
+			//キャンセル画像
+			{
+				ML::Box2D  draw (1180, 0, 100, 100);
+				ML::Box2D  src (0, 0, 1200, 1200);
+
+				draw.Offset (0, 0);
+				this->res->kyanseru->Draw (draw, src);
+			}
+		}
 	}
 
 
