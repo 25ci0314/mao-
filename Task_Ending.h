@@ -24,7 +24,7 @@ namespace  Ending
 		static  Resource::SP  Create();
 		//‹¤—L‚·‚é•Ï”‚Í‚±‚±‚É’Ç‰Á‚·‚é
 		DG::Font::SP TestFont;
-		DG::Image::SP  imgHensai, imgBG, imgMaoju, imgUI, imgSatu, imgRotou, imgE, imgAme, imgNZ, imgNH;
+		DG::Image::SP  imgHensai, imgBG, imgMaoju, imgUI, imgSatu, imgRotou, imgE, imgAme, imgNZ, imgNH, img;
 	};
 	//-------------------------------------------------------------------
 	class  Object : public  BTask

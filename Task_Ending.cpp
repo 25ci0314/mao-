@@ -28,6 +28,7 @@ namespace  Ending
 		this->imgHensai = DG::Image::Create("./data/image/返済ロゴ.png");
 		this->imgNZ = DG::Image::Create("./data/image/残り時間.png");
 		this->imgNH = DG::Image::Create("./data/image/残り返済額.png");
+		this->img = DG::Image::Create("./data/image/数字列.png");
 		this->TestFont =
 			DG::Font::Create("HG丸ｺﾞｼｯｸM-PRO", 30, 50);
 		
@@ -51,6 +52,7 @@ namespace  Ending
 	//リソースの解放
 	bool  Resource::Finalize()
 	{
+		this->img.reset();
 		this->imgHensai.reset();
 		this->imgMaoju.reset();
 		this->imgBG.reset();
@@ -274,9 +276,19 @@ namespace  Ending
 			}
 			//残りの返済額の表示
 			if (Tcnt > 75) {
-				ML::Box2D textBox2(600, 465, 600 * 2, 600 * 2);
-				string  text2 = to_string(this->s);
-				res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));
+				char scoreTxt[9];
+				sprintf(scoreTxt, "%05d", this->s);
+				for (int i = 0; i < 5; i++) {
+
+					int y = 217;
+					int w = 217.5;
+					int x = i * w * 0.3;
+					int h = 250;
+					auto draw = ML::Box2D(x + 600, 440, w * 0.3, h * 0.3);
+					auto src = ML::Box2D((scoreTxt[i] - '0') * w, y, w, h);
+					this->res->img->Draw(draw, src);
+
+				}
 			}
 		}
 
@@ -297,11 +309,27 @@ namespace  Ending
 			}
 		}
 
+		//残り時間の表示
 		if (Tcnt > 75) {
-			ML::Box2D textBox2(600, 350, 600 * 2, 600 * 2);
-			string  text2 = to_string(this->times);
-			res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));
+			char scoreTxt[9];
+			sprintf(scoreTxt, "%03d", this->times);
+			for (int i = 0; i < 3; i++) {
+
+				int y = 217;
+				int w = 217.5;
+				int x = i * w * 0.3;
+				int h = 250;
+				auto draw = ML::Box2D(x + 600 + w * 0.3 * 2 , 330, w * 0.3, h * 0.3);
+				auto src = ML::Box2D((scoreTxt[i] - '0') * w, y, w, h);
+				this->res->img->Draw(draw, src);
+
+			}
 		}
+
+			/*ML::Box2D textBox2(600, 350, 600 * 2, 600 * 2);
+			string  text2 = to_string(this->times);
+			res->TestFont->Draw(textBox2, text2, ML::Color(1, 1, 1, 1));*/
+
 	}
 	
 	//★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
