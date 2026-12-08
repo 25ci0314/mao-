@@ -30,6 +30,9 @@ namespace UI
         this->debtImg =
             DG::Image::Create("./data/image/c‚è•ÔÏŠz.png");
 
+        //ƒQ[ƒW‰æ‘œ“Ç‚İ‚İ
+        this->gauge = DG::Image::Create("./data/image/bar.png");
+
         return true;
     }
 
@@ -305,6 +308,11 @@ namespace UI
     //”š•`‰æ•ÏŠ·
     //-------------------------------------------------------------------
     void Object::Number_Process(int nx_, int ny_, int n_) {
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
+
         //‰æ‘œ‚ª‘¶İ‚µ‚È‚¢ê‡‚Í•`‰æ‚µ‚È‚¢
         if (res == nullptr || res->font == nullptr)
         {
@@ -321,12 +329,25 @@ namespace UI
         {
             n_ = 9999;
         }
+
+        //ƒo[”wŒi
+        {
+            ML::Box2D draw(nx_-16, ny_-16, 96 * this->size, 32 / 4 * this->size);
+            ML::Box2D src(0, 32 * 2, 96, 32);
+            this->res->gauge->Draw(draw, src);
+        }
+        //ƒo[–{‘Ì
+        {
+            ML::Box2D draw(nx_-16, ny_-16, (n_ / 1500.f) * 96 * this->size, 32 / 4 * this->size);
+            ML::Box2D src(4, 32, 96 - (4 * 2), 32);
+            this->res->gauge->Draw(draw, src);
+        }
         //---------------------------------------------------------------
-        //‰¼ˆ—iƒQ[ƒW‰»—\’èj
+        //”’l‰»ˆ—
         //---------------------------------------------------------------
         int h, t, w;
         //1000‚ÌˆÊ
-        {
+        if (n_ >= 1000) {
             h = n_ / 1000;
 
             BChara::DrawInfo dh = this->font_number(h);
@@ -337,7 +358,7 @@ namespace UI
         }
 
         //100‚ÌˆÊ
-        {
+        if (n_ >= 100) {
             h = (n_ % 1000) / 100;
 
             BChara::DrawInfo dh = this->font_number(h);
@@ -348,7 +369,7 @@ namespace UI
         }
 
         //10‚ÌˆÊ
-        {
+        if (n_ >= 10) {
             t = (n_ % 100) / 10;
 
             BChara::DrawInfo dt = this->font_number(t);
@@ -379,10 +400,6 @@ namespace UI
         {
             return;
         }
-        auto item = ge->GetTask<Item::Object>(
-            Item::defGroupName,
-            Item::defName
-        );
 
         auto pl = ge->GetTask<Player::Object>(
             Player::defGroupName,
@@ -394,7 +411,7 @@ namespace UI
         }
 
         if (pl->hasPackage2) {
-            this->Number_Process(ppx_, ppy_ + 30, pl->packageValue2);
+            this->Number_Process(ppx_, ppy_ + 32, pl->packageValue2);
         }
     }
 

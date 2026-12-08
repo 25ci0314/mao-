@@ -31,6 +31,9 @@ namespace UI
         //フォント画像
         DG::Image::SP font;
 
+        //ゲージ画像
+        DG::Image::SP gauge;
+
         //配達先の吹き出し画像
         DG::Image::SP deliveryImg;
 
@@ -72,14 +75,12 @@ namespace UI
         //---------------------------------------------------------------
 
         //タイマー位置調整
-        //---------------------------------------------------------------
-        //残り時間
-        //---------------------------------------------------------------
-
         ML::Vec2 tPos;
 
+        //文字サイズ
         const int size = 4;
 
+        //数字受け取り仮変数
         int time;
 
         //文字変換
@@ -87,9 +88,6 @@ namespace UI
 
         //数字変換
         BChara::DrawInfo font_number(int num_);
-
-        //描画数字計算
-        void Number_Process(int nx_, int ny_, int n_);
 
         //残り時間描画
         void Timer_Render(int px_, int py_, int time_);
@@ -101,7 +99,10 @@ namespace UI
         //描画位置調整
         ML::Vec2 ppPos;
 
-        //荷物価値受け取り変数
+        //描画処理
+        void Number_Process(int nx_, int ny_, int n_);
+
+        //荷物価値受け取り関数
         void PackagePrice_Render(int ppx_, int ppy_);
 
         //---------------------------------------------------------------
