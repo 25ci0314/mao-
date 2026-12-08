@@ -281,7 +281,7 @@ namespace  Ending
 				for (int i = 0; i < 5; i++) {
 
 					int y = 217;
-					int w = 217.5;
+					int w = 214.5;
 					int x = i * w * 0.3;
 					int h = 250;
 					auto draw = ML::Box2D(x + 600, 440, w * 0.3, h * 0.3);
