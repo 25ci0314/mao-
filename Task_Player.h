@@ -30,7 +30,14 @@ namespace Player
         static WP instance;
         static Resource::SP Create();
 
+        //徒歩画像
         DG::Image::SP img;
+
+        //馬車画像
+        DG::Image::SP horseImg;
+
+        //ドラゴン画像
+        DG::Image::SP dragonImg;
 
         //配達ゲージ画像
         DG::Image::SP deliveryGaugeImg;
