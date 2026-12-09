@@ -62,8 +62,6 @@ namespace Game
             "./data/sound/bgm/‚ä‚é‚­‚Ä‚¨‚»‚¢“V‘‚Æ’n–.mp3"
         );
 
-        this->imgSU =
-            DG::Image::Create("./data/image/”•¶š‘fŞ02.png");
 
         return true;
     }
@@ -73,7 +71,6 @@ namespace Game
     //-------------------------------------------------------------------
     bool Resource::Finalize()
     {
-        this->imgSU.reset();
 
         return true;
     }
