@@ -172,9 +172,13 @@ namespace Player
             {
                 speed = 2.0f;
             }
+            else if (hasPackage)
+            {
+                speed = 2.4;
+            }
             else
             {
-                speed = 2.5f;
+                speed = 3.3f;
             }
         }
         //徒歩・ドラゴンモード

@@ -864,12 +864,12 @@ namespace Item
     {
         removedPackageCount++;
 
-        //‰×•¨‚ª2ŒÂ‚È‚­‚È‚Á‚½‚ç2ŒÂ¶¬
-        if (removedPackageCount >= 2)
+        //‰×•¨‚ª2ŒÂ‚È‚­‚È‚Á‚½‚ç3ŒÂ¶¬
+        if (removedPackageCount >= 3)
         {
-            removedPackageCount -= 2;
+            removedPackageCount -= 4;
 
-            pendingPackageCount += 2;
+            pendingPackageCount += 4;
         }
     }
 

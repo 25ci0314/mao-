@@ -172,7 +172,7 @@ namespace Enemy
         attackTime = 18;
 
         // 攻撃後に動けなくなる時間
-        recoveryTime = 120;
+        recoveryTime = 60;
 
         // 次の攻撃までの時間
         coolTime = 30;
@@ -556,7 +556,7 @@ namespace Enemy
         // 速度上昇アイテムを使用中
         if (item->IsSpeedUp())
         {
-            SetMoveSpeed(10.0f);
+            SetMoveSpeed(6.0f);
         }
 
         // 通常時
