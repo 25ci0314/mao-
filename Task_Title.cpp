@@ -149,10 +149,9 @@ namespace  Title {
 		// 同時再生が必要なものはseと使い分けてください。
 	  // またこのサンプルのような日本語ファイル名はやめた方が良いです。
 		// 読み込みエラーの元になります。
-		se::LoadFile("se1", "./data/sound/se/「すごいすごい」.wav");
+		
 
 		//		se::LoadFile("se2", "./data/sound/se/「頑張ったね」.mp3");これはエラー wavじゃないとダメ
-		se::LoadFile("se2", "./data/sound/se/「頑張ったね」.wav");
 		se::LoadFile("se3", "./data/sound/se/「さあ、いくぞ！」.wav");
 		se::LoadFile("se4", "./data/sound/se/ok.wav");
 		se::LoadFile("se5", "./data/sound/se/poku.wav");
@@ -339,12 +338,7 @@ namespace  Title {
 			this->Kill();
 		}
 
-		if (input & 0x0002) {
-			se::Play("se1");
-		}
-		if (input & 0x0004) {
-			se::Play("se2");
-		}
+		
 		if (input & 0x0008) {
 			se::Play("se3");
 		}
