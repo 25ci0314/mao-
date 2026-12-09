@@ -2,11 +2,9 @@
 // キャラクター汎用スーパークラス
 // 魔王・勇者の移動・攻撃・硬直などを管理
 //-----------------------------------------------------------------------------
-
 #include "BChara.h"
 #include "MyPG.h"
 #include "Task_Board.h"
-
 #include <cmath>
 #include <cstdlib>
 
@@ -40,7 +38,6 @@ BChara::BChara()
     // 行動状態
     //---------------------------------------------------------------------
     actionState = ActionState::Move;
-
     actionTimer = 0;
 
     // 攻撃モーション18フレーム
@@ -235,9 +232,14 @@ void BChara::Move()
     float distance = std::sqrt(dx * dx + dy * dy);
 
     //---------------------------------------------------------------------
+    // 沼地を考慮した移動速度
+    //---------------------------------------------------------------------
+    float speed = GetMoveSpeed();
+
+    //---------------------------------------------------------------------
     // 移動先に到着
     //---------------------------------------------------------------------
-    if (distance <= moveSpeed)
+    if (distance <= speed)
     {
         posX = goalX;
         posY = goalY;
@@ -247,6 +249,9 @@ void BChara::Move()
 
         moving = false;
 
+        // ワープ通路に到着した場合
+        Warp_Update();
+
         UpdateMotion(Motion::Idle);
 
         return;
@@ -255,11 +260,92 @@ void BChara::Move()
     //---------------------------------------------------------------------
     // 移動先へ進む
     //---------------------------------------------------------------------
-    posX += dx / distance * moveSpeed;
-    posY += dy / distance * moveSpeed;
+    posX += dx / distance * speed;
+    posY += dy / distance * speed;
 
     moveCnt++;
     animCnt++;
+}
+
+//-----------------------------------------------------------------------------
+// ワープ処理
+//-----------------------------------------------------------------------------
+void BChara::Warp_Update()
+{
+    auto board = ge->GetTask<Board::Object>(
+        Board::defGroupName,
+        Board::defName
+    );
+
+    if (board == nullptr)
+    {
+        return;
+    }
+
+    // ワープ先の座標
+    int wx;
+    int wy;
+
+    // ワープ通路でなければ処理しない
+    if (!board->GetWarpPoint(mapX, mapY, wx, wy))
+    {
+        return;
+    }
+
+    // ワープ先が壁なら移動しない
+    if (board->IsWall(wx, wy))
+    {
+        return;
+    }
+
+    // ワープ先へ移動
+    SetPosition(wx, wy);
+}
+
+//-----------------------------------------------------------------------------
+// 沼地を移動しているか
+//-----------------------------------------------------------------------------
+bool BChara::IsMovingOnMud()
+{
+    auto board = ge->GetTask<Board::Object>(
+        Board::defGroupName,
+        Board::defName
+    );
+
+    if (board == nullptr)
+    {
+        return false;
+    }
+
+    // 現在位置が沼地
+    if (board->IsMud(mapX, mapY))
+    {
+        return true;
+    }
+
+    // 移動先が沼地
+    if (moving && board->IsMud(targetX, targetY))
+    {
+        return true;
+    }
+
+    return false;
+}
+
+//-----------------------------------------------------------------------------
+// 沼地を考慮した移動速度を取得
+//-----------------------------------------------------------------------------
+float BChara::GetMoveSpeed()
+{
+    float speed = moveSpeed;
+
+    // 沼地では移動速度を半分にする
+    if (IsMovingOnMud())
+    {
+        speed *= 0.5f;
+    }
+
+    return speed;
 }
 
 //-----------------------------------------------------------------------------
@@ -323,23 +409,16 @@ void BChara::UpdateActionState()
     switch (actionState)
     {
     case ActionState::Attack:
-
         StartRecovery();
-
         break;
 
     case ActionState::Recovery:
-
         StartCoolTime();
-
         break;
 
     case ActionState::CoolTime:
-
         ChangeActionState(ActionState::Move, 0);
-
         UpdateMotion(Motion::Idle);
-
         break;
 
     default:
@@ -438,6 +517,7 @@ void BChara::SetMoveSpeed(float speed)
         moveSpeed = speed;
     }
 }
+
 //-----------------------------------------------------------------------------
 // 勝者の初期値
 //-----------------------------------------------------------------------------

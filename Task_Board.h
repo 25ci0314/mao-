@@ -15,7 +15,6 @@ namespace Board
     {
         bool Initialize() override;
         bool Finalize() override;
-
         Resource();
 
     public:
@@ -38,6 +37,9 @@ namespace Board
 
         // 配達先の画像
         DG::Image::SP moveImg;
+
+        // 床・沼地の画像
+        DG::Image::SP floorImg;
     };
 
     //------------------------------------------------------------------
@@ -82,11 +84,44 @@ namespace Board
         // マップデータ
         int map[MAP_H][MAP_W];
 
+        // 現在のマップ番号
+        int mapNumber;
+
+        // 上下の家の位置
+        int houseX[5];
+
         // マップの初期化
         void Board_Initialize();
 
+        // マップ共通部分の作成
+        void BaseMap_Initialize();
+
+        // マップ1の作成
+        void Map1_Initialize();
+
+        // マップ2の作成
+        void Map2_Initialize();
+
+        // マップ3の作成
+        void Map3_Initialize();
+
         // 壁の判定
         bool IsWall(int x, int y);
+
+        // 家の判定
+        bool IsHouse(int x, int y);
+
+        // 沼地の判定
+        bool IsMud(int x, int y);
+
+        // ワープ通路の判定
+        bool IsWarp(int x, int y);
+
+        // ワープ先の取得
+        bool GetWarpPoint(int x, int y, int& wx, int& wy);
+
+        // 床の描画
+        void Floor_Render();
 
         //--------------------------------------------------------------
         // 配達先関係

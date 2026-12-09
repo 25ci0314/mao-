@@ -21,14 +21,12 @@ namespace AI
 
         bool B_Initialize();
         bool B_Finalize();
-
         bool Initialize();
         void UpDate() override;
         bool Finalize();
 
     public:
-
-        //勇者
+        //勇者タスク
         Enemy::Object::SP enemy;
 
         //魔王の位置
@@ -38,16 +36,13 @@ namespace AI
         //追跡状態
         bool chasing;
 
-        //-------------------------------------------------------------
-        //BFS探索関係
-        //-------------------------------------------------------------
-
-        //各マスまでの距離
+        //経路探索関係
         int distance[15][38];
+        bool searched[15][38];
 
-        //探索用キュー
-        int queueX[570];
-        int queueY[570];
+        //最初に移動するマス
+        int firstX[15][38];
+        int firstY[15][38];
 
         //探索開始位置
         int startX;
@@ -64,56 +59,50 @@ namespace AI
         //AIカウンター
         int aiCnt;
 
-        //-------------------------------------------------------------
-        //巡回関係
-        //-------------------------------------------------------------
-
         //各マスの訪問回数
         int visitCount[15][38];
 
-        //巡回先
+        //巡回関係
         int patrolX;
         int patrolY;
-
-        //巡回先が決まっているか
         bool patrolTarget;
 
-        //-------------------------------------------------------------
-        //アイテム関係
-        //-------------------------------------------------------------
-
-        //アイテム自動使用タイマー
+        //アイテム自動使用
         int autoUseTimer;
 
-        //アイテムの自動使用
         void CheckItem();
-
-        //-------------------------------------------------------------
-        //AI処理
-        //-------------------------------------------------------------
 
         //魔王の位置を設定
         void SetPlayerPosition(int x, int y);
 
-        //BFSで最短経路を探索
+        //経路探索
         bool SearchRoute();
+        bool SearchAllRoute();
+
+        //ワープを考慮した移動先
+        bool GetNextPoint(
+            int x, int y,
+            int& nx, int& ny
+        );
+
+        //移動にかかるコスト
+        int GetMoveCost(
+            int x, int y,
+            int nx, int ny
+        );
 
         //巡回処理
         void Patrol();
-
-        //巡回先を決定
         void SetPatrolTarget();
 
-        //魔王を追跡
+        //追跡処理
         void Chase();
 
         //攻撃判断
         void CheckAttack();
 
-        //勇者の移動方向を設定
+        //移動関係
         void SetNextMove(int x, int y);
-
-        //通行可能か判定
         bool CheckMove(int x, int y);
     };
 }

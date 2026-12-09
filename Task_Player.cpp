@@ -90,25 +90,19 @@ namespace Player
         ClearPackage(1);
 
         //荷物の追従位置
-        packagePosX = posX;
-        packagePosY = posY;
-
-        packagePosX2 = posX;
-        packagePosY2 = posY;
-
-        for (int i = 0; i < FOLLOW_MAX; i++)
-        {
-            followX[i] = posX;
-            followY[i] = posY;
-        }
+        ResetPackageFollow();
 
         //荷物の再取得防止
         dropLock = false;
         dropX = -1;
         dropY = -1;
 
+        //荷物操作の先行入力
+        packageInput = false;
+
         //被弾関係
         damageSpeedTimer = 0;
+        invincibleTimer = 0;
 
         UpdateSpeed();
 
@@ -194,6 +188,46 @@ namespace Player
         {
             speed += 1.0f;
         }
+
+        //沼地では移動速度を半分にする
+        if (IsMovingOnMud())
+        {
+            speed *= 0.5f;
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //沼地を移動しているか
+    //-------------------------------------------------------------------
+    bool Object::IsMovingOnMud()
+    {
+        //飛行中は沼地の影響を受けない
+        if (flying)
+        {
+            return false;
+        }
+
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName, Board::defName);
+
+        if (board == nullptr)
+        {
+            return false;
+        }
+
+        //現在位置が沼地
+        if (board->IsMud(mapX, mapY))
+        {
+            return true;
+        }
+
+        //移動先が沼地
+        if (moving && board->IsMud(targetX, targetY))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     //-------------------------------------------------------------------
@@ -209,13 +243,22 @@ namespace Player
             return false;
         }
 
-        //マップの外側には移動できない
-        if (x <= 0 || x >= Board::Object::MAP_W - 1)
+        //マップの範囲外には移動できない
+        if (x < 0 || x >= Board::Object::MAP_W ||
+            y < 0 || y >= Board::Object::MAP_H)
         {
             return false;
         }
 
-        if (y <= 0 || y >= Board::Object::MAP_H - 1)
+        //ワープ通路には移動できる
+        if (board->IsWarp(x, y))
+        {
+            return true;
+        }
+
+        //ワープ通路以外の外周には移動できない
+        if (x == 0 || x == Board::Object::MAP_W - 1 ||
+            y == 0 || y == Board::Object::MAP_H - 1)
         {
             return false;
         }
@@ -227,6 +270,72 @@ namespace Player
         }
 
         return !board->IsWall(x, y);
+    }
+
+    //-------------------------------------------------------------------
+    //ワープ処理
+    //-------------------------------------------------------------------
+    void Object::Warp_Update()
+    {
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName, Board::defName);
+
+        if (board == nullptr)
+        {
+            return;
+        }
+
+        int wx;
+        int wy;
+
+        //ワープ通路でなければ処理しない
+        if (!board->GetWarpPoint(mapX, mapY, wx, wy))
+        {
+            return;
+        }
+
+        //ワープ先が壁の場合
+        if (board->IsWall(wx, wy))
+        {
+            return;
+        }
+
+        //ワープ先のマップ座標
+        mapX = wx;
+        mapY = wy;
+
+        targetX = mapX;
+        targetY = mapY;
+
+        //ワープ先の表示座標
+        posX = board->boardX + mapX * board->cellSize;
+        posY = board->boardY + mapY * board->cellSize;
+
+        moving = false;
+
+        //荷物も一緒にワープさせる
+        ResetPackageFollow();
+
+        //移動速度を更新
+        UpdateSpeed();
+    }
+
+    //-------------------------------------------------------------------
+    //荷物の追従位置をリセット
+    //-------------------------------------------------------------------
+    void Object::ResetPackageFollow()
+    {
+        for (int i = 0; i < FOLLOW_MAX; i++)
+        {
+            followX[i] = posX;
+            followY[i] = posY;
+        }
+
+        packagePosX = posX;
+        packagePosY = posY;
+
+        packagePosX2 = posX;
+        packagePosY2 = posY;
     }
 
     //-------------------------------------------------------------------
@@ -255,10 +364,15 @@ namespace Player
         //配達中の場合はキャンセル
         CancelDelivery();
 
+        //荷物操作の予約を解除
+        packageInput = false;
+
         flying = true;
 
         //飛行時間5秒
         flyTimer = 300;
+
+        UpdateSpeed();
     }
 
     //-------------------------------------------------------------------
@@ -366,17 +480,9 @@ namespace Player
         flyCoolTimer = 1800;
 
         //荷物の追従位置を修正
-        for (int i = 0; i < FOLLOW_MAX; i++)
-        {
-            followX[i] = posX;
-            followY[i] = posY;
-        }
+        ResetPackageFollow();
 
-        packagePosX = posX;
-        packagePosY = posY;
-
-        packagePosX2 = posX;
-        packagePosY2 = posY;
+        UpdateSpeed();
     }
 
     //-------------------------------------------------------------------
@@ -385,6 +491,44 @@ namespace Player
     bool Object::IsFlying()
     {
         return flying;
+    }
+
+    //-------------------------------------------------------------------
+    //無敵時間中か
+    //-------------------------------------------------------------------
+    bool Object::IsInvincible()
+    {
+        return invincibleTimer > 0;
+    }
+
+    //-------------------------------------------------------------------
+    //荷物操作の先行入力
+    //-------------------------------------------------------------------
+    void Object::PackageInput_Update()
+    {
+        //入力が予約されていない場合
+        if (!packageInput)
+        {
+            return;
+        }
+
+        //飛行中・配達中は予約を解除
+        if (flying || delivering)
+        {
+            packageInput = false;
+            return;
+        }
+
+        //移動中は次のマスに到着するまで待つ
+        if (moving)
+        {
+            return;
+        }
+
+        //荷物操作を実行
+        packageInput = false;
+
+        PackageControl();
     }
 
     //-------------------------------------------------------------------
@@ -410,6 +554,7 @@ namespace Player
         if (game != nullptr && game->gameEnd)
         {
             CancelDelivery();
+            packageInput = false;
             return;
         }
 
@@ -430,6 +575,12 @@ namespace Player
             damageSpeedTimer--;
         }
 
+        //無敵時間
+        if (invincibleTimer > 0)
+        {
+            invincibleTimer--;
+        }
+
         UpdateSpeed();
 
         //停止アイテム
@@ -446,78 +597,85 @@ namespace Player
         //停止アイテム使用中以外
         if (!stopped)
         {
-            //飛行中・移動中・配達中は荷物を操作できない
-            if (!flying && !moving && !delivering)
+            //移動中でも荷物操作を受け付ける
+            if (inp.B1.down && !flying && !delivering)
             {
-                if (inp.B1.down)
+                if (GetPackageCount() > 0)
                 {
-                    PackageControl();
+                    packageInput = true;
                 }
             }
 
-            //移動入力
-            if (inp.LStick.BL.on)
-            {
-                inputX = -1;
-                inputY = 0;
-            }
-            else if (inp.LStick.BR.on)
-            {
-                inputX = 1;
-                inputY = 0;
-            }
-            else if (inp.LStick.BU.on)
-            {
-                inputX = 0;
-                inputY = -1;
-            }
-            else if (inp.LStick.BD.on)
-            {
-                inputX = 0;
-                inputY = 1;
-            }
+            //停止している場合はすぐに荷物操作
+            PackageInput_Update();
 
-            //次の移動先を決定
-            if (!moving)
+            //配達中以外は移動入力を受け付ける
+            if (!delivering)
             {
-                //下向き
-                if (inputY == 1)
+                //移動入力
+                if (inp.LStick.BL.on)
                 {
-                    direction = 0;
+                    inputX = -1;
+                    inputY = 0;
                 }
-                //左向き
-                else if (inputX == -1)
+                else if (inp.LStick.BR.on)
                 {
-                    direction = 1;
+                    inputX = 1;
+                    inputY = 0;
                 }
-                //右向き
-                else if (inputX == 1)
+                else if (inp.LStick.BU.on)
                 {
-                    direction = 2;
+                    inputX = 0;
+                    inputY = -1;
                 }
-                //上向き
-                else if (inputY == -1)
+                else if (inp.LStick.BD.on)
                 {
-                    direction = 3;
+                    inputX = 0;
+                    inputY = 1;
                 }
 
-                int nx = mapX + inputX;
-                int ny = mapY + inputY;
-
-                if (inputX != 0 || inputY != 0)
+                //次の移動先を決定
+                if (!moving)
                 {
-                    if (CanMoveTo(nx, ny))
+                    //下向き
+                    if (inputY == 1)
                     {
-                        //移動を開始したら配達キャンセル
-                        CancelDelivery();
+                        direction = 0;
+                    }
+                    //左向き
+                    else if (inputX == -1)
+                    {
+                        direction = 1;
+                    }
+                    //右向き
+                    else if (inputX == 1)
+                    {
+                        direction = 2;
+                    }
+                    //上向き
+                    else if (inputY == -1)
+                    {
+                        direction = 3;
+                    }
 
-                        targetX = nx;
-                        targetY = ny;
+                    int nx = mapX + inputX;
+                    int ny = mapY + inputY;
 
-                        moving = true;
+                    if (inputX != 0 || inputY != 0)
+                    {
+                        if (CanMoveTo(nx, ny))
+                        {
+                            targetX = nx;
+                            targetY = ny;
+
+                            moving = true;
+                        }
                     }
                 }
             }
+
+            //移動先の沼地を考慮して速度を更新
+            UpdateSpeed();
 
             //移動処理
             if (moving)
@@ -574,6 +732,14 @@ namespace Player
                     mapY = targetY;
 
                     moving = false;
+
+                    //ワープ処理
+                    Warp_Update();
+
+                    //予約されていた荷物操作を実行
+                    PackageInput_Update();
+
+                    UpdateSpeed();
                 }
             }
 
@@ -597,6 +763,11 @@ namespace Player
 
             //荷物の追従
             PackageFollow();
+        }
+        else
+        {
+            //停止中は荷物操作の予約を解除
+            packageInput = false;
         }
 
         //勇者の攻撃判定
@@ -633,8 +804,8 @@ namespace Player
         //攻撃判定の後に配達を処理する
         UpdateDelivery();
 
-        //停止中はアニメーションを止める
-        if (stopped)
+        //停止中・配達中はアニメーションを止める
+        if (stopped || delivering)
         {
             animCnt = 0;
             animFrame = 0;
@@ -657,6 +828,12 @@ namespace Player
         if (IsDoragonMode())
         {
             animSpeed = 6;
+        }
+
+        //沼地ではアニメーションも遅くする
+        if (IsMovingOnMud())
+        {
+            animSpeed *= 2;
         }
 
         //移動中または飛行中
@@ -829,8 +1006,8 @@ namespace Player
     //-------------------------------------------------------------------
     void Object::PackageControl()
     {
-        //飛行中・配達中は操作できない
-        if (flying || delivering)
+        //飛行中・移動中・配達中は操作できない
+        if (flying || moving || delivering)
         {
             return;
         }
@@ -929,7 +1106,6 @@ namespace Player
                     followY[j] = posY;
                 }
             }
-
             //2個目の荷物
             else if (IsHorseMode() && !hasPackage2)
             {
@@ -978,7 +1154,16 @@ namespace Player
         auto item = ge->GetTask<Item::Object>(
             Item::defGroupName, Item::defName);
 
-        if (item == nullptr)
+        auto board = ge->GetTask<Board::Object>(
+            Board::defGroupName, Board::defName);
+
+        if (item == nullptr || board == nullptr)
+        {
+            return;
+        }
+
+        //ワープ入口には荷物を置けない
+        if (board->IsWarp(mapX, mapY))
         {
             return;
         }
@@ -1065,7 +1250,6 @@ namespace Player
         {
             deliveringNumber = packageNumber;
         }
-
         //2個目の荷物の配達先と一致
         else if (hasPackage2 &&
             mapX == packageDeliveryX2 &&
@@ -1082,9 +1266,17 @@ namespace Player
         delivering = true;
         deliveryTimer = 0;
 
+        //荷物操作の予約を解除
+        packageInput = false;
+
         //以前の移動方向をリセット
         inputX = 0;
         inputY = 0;
+
+        moving = false;
+
+        targetX = mapX;
+        targetY = mapY;
 
         animCnt = 0;
         animFrame = 0;
@@ -1323,8 +1515,8 @@ namespace Player
     //-------------------------------------------------------------------
     void Object::TakeDamage(bool powerUp)
     {
-        //飛行中はダメージを受けない
-        if (flying)
+        //飛行中・無敵時間中はダメージを受けない
+        if (flying || IsInvincible())
         {
             return;
         }
@@ -1349,7 +1541,6 @@ namespace Player
         {
             DamagePackage(powerUp);
         }
-
         //荷物を持っていない場合
         else
         {
@@ -1359,6 +1550,9 @@ namespace Player
 
         //ダメージを受けた後は2秒間速度上昇
         damageSpeedTimer = 120;
+
+        //ダメージを受けた後は2秒間無敵
+        invincibleTimer = 120;
 
         //移動速度を更新
         UpdateSpeed();
@@ -1465,6 +1659,15 @@ namespace Player
         //配達ゲージ描画
         DeliveryGauge_Render();
 
+        //無敵時間中は6フレームごとに点滅
+        if (IsInvincible())
+        {
+            if ((invincibleTimer / 6) % 2 == 0)
+            {
+                return;
+            }
+        }
+
         //描画する画像
         DG::Image::SP playerImg = res->img;
 
@@ -1547,7 +1750,6 @@ namespace Player
             drawW = 44.0f;
             drawH = drawW * horseH[dir] / 280.0f;
         }
-
         //ドラゴンモード
         else if (IsDoragonMode())
         {
@@ -1558,7 +1760,7 @@ namespace Player
 
             src = ML::Box2D(
                 500 + frame * 290,
-                dragonY[dir]-5,
+                dragonY[dir] - 5,
                 290,
                 181
             );

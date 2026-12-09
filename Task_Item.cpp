@@ -3,6 +3,7 @@
 #include "Task_Board.h"
 #include "Task_Player.h"
 #include "Task_Game.h"
+#include "Task_Enemy.h"
 #include "randomLib.h"
 
 namespace Item
@@ -29,7 +30,6 @@ namespace Item
     bool Resource::Finalize()
     {
         img.reset();
-
         itemImg.reset();
 
         return true;
@@ -54,7 +54,6 @@ namespace Item
         for (int i = 0; i < MAX_ITEMS; i++)
         {
             items[i].active = false;
-
             items[i].type = Item_Package;
 
             items[i].mapX = 0;
@@ -231,7 +230,6 @@ namespace Item
             int num = GetRandom(0, 3);
 
             heroItem = (ItemType)num;
-
             heroHasItem = true;
 
             return;
@@ -450,7 +448,29 @@ namespace Item
             return false;
         }
 
-        return !board->IsWall(x, y);
+        //マップの範囲外
+        if (x < 0 ||
+            x >= Board::Object::MAP_W ||
+            y < 0 ||
+            y >= Board::Object::MAP_H)
+        {
+            return false;
+        }
+
+        //壁や家には生成できない
+        if (board->IsWall(x, y))
+        {
+            return false;
+        }
+
+        //ワープ入口には生成できない
+        if (board->IsWarp(x, y))
+        {
+            return false;
+        }
+
+        //沼地は通路として扱う
+        return true;
     }
 
     //-------------------------------------------------------------------
@@ -506,6 +526,11 @@ namespace Item
             Player::defName
         );
 
+        auto enemy = ge->GetTask<Enemy::Object>(
+            Enemy::defGroupName,
+            Enemy::defName
+        );
+
         if (board == nullptr)
         {
             return false;
@@ -539,6 +564,36 @@ namespace Item
                         player->mapY == my)
                     {
                         continue;
+                    }
+
+                    //魔王の移動先にも生成しない
+                    if (player->moving)
+                    {
+                        if (player->targetX == mx &&
+                            player->targetY == my)
+                        {
+                            continue;
+                        }
+                    }
+                }
+
+                //勇者の現在位置には生成しない
+                if (enemy != nullptr)
+                {
+                    if (enemy->mapX == mx &&
+                        enemy->mapY == my)
+                    {
+                        continue;
+                    }
+
+                    //勇者の移動先にも生成しない
+                    if (enemy->moving)
+                    {
+                        if (enemy->targetX == mx &&
+                            enemy->targetY == my)
+                        {
+                            continue;
+                        }
                     }
                 }
 
@@ -698,11 +753,13 @@ namespace Item
             int x = board->deliveryX[i];
             int y = board->deliveryY[i];
 
+            //壁やワープ入口は配達先にしない
             if (!IsRoad(x, y))
             {
                 continue;
             }
 
+            //すでに使用されている配達先
             if (IsDeliveryUsed(x, y))
             {
                 continue;
@@ -892,6 +949,12 @@ namespace Item
                 return;
             }
 
+            //壁やワープ入口には爆弾を設置できない
+            if (!IsRoad(x, y))
+            {
+                return;
+            }
+
             bombActive = true;
 
             bombX = x;
@@ -966,7 +1029,6 @@ namespace Item
         //---------------------------------------------------------------
         //爆弾の中心の当たり判定
         //---------------------------------------------------------------
-
         if (bombX == x && bombY == y)
         {
             hit = true;
@@ -975,7 +1037,6 @@ namespace Item
         //---------------------------------------------------------------
         //爆弾の中心の爆発エフェクト
         //---------------------------------------------------------------
-
         float centerX =
             board->boardX +
             bombX * board->cellSize +
@@ -994,7 +1055,6 @@ namespace Item
         //---------------------------------------------------------------
         //上下左右の移動方向
         //---------------------------------------------------------------
-
         //上・下・左・右
         int dx[4] = { 0, 0, -1, 1 };
         int dy[4] = { -1, 1, 0, 0 };
@@ -1002,7 +1062,6 @@ namespace Item
         //---------------------------------------------------------------
         //上下左右に爆発を広げる
         //---------------------------------------------------------------
-
         for (int i = 0; i < 4; i++)
         {
             //爆弾の隣のマス
@@ -1015,7 +1074,6 @@ namespace Item
                 //-------------------------------------------------------
                 //マップの範囲外か確認
                 //-------------------------------------------------------
-
                 if (nx < 0 ||
                     nx >= Board::Object::MAP_W ||
                     ny < 0 ||
@@ -1027,8 +1085,16 @@ namespace Item
                 //-------------------------------------------------------
                 //壁や家に当たった場合
                 //-------------------------------------------------------
-
                 if (board->IsWall(nx, ny))
+                {
+                    break;
+                }
+
+                //-------------------------------------------------------
+                //ワープ入口に到達した場合
+                //-------------------------------------------------------
+                //ワープ先まで爆発を伝えない
+                if (board->IsWarp(nx, ny))
                 {
                     break;
                 }
@@ -1036,7 +1102,6 @@ namespace Item
                 //-------------------------------------------------------
                 //魔王への当たり判定
                 //-------------------------------------------------------
-
                 if (x == nx && y == ny)
                 {
                     hit = true;
@@ -1045,7 +1110,6 @@ namespace Item
                 //-------------------------------------------------------
                 //爆発エフェクトの描画位置
                 //-------------------------------------------------------
-
                 float px =
                     board->boardX +
                     nx * board->cellSize +
@@ -1059,7 +1123,6 @@ namespace Item
                 //-------------------------------------------------------
                 //爆発エフェクトを生成
                 //-------------------------------------------------------
-
                 ge->CreateEffect(
                     1,
                     ML::Vec2(px, py)
@@ -1068,7 +1131,6 @@ namespace Item
                 //-------------------------------------------------------
                 //次のマスに進む
                 //-------------------------------------------------------
-
                 nx += dx[i];
                 ny += dy[i];
             }
@@ -1077,7 +1139,6 @@ namespace Item
         //---------------------------------------------------------------
         //爆発した爆弾を消す
         //---------------------------------------------------------------
-
         bombActive = false;
 
         bombX = -1;

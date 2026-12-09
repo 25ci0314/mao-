@@ -183,6 +183,10 @@ namespace Enemy
         // 攻撃が当たったかどうか
         attackHit = false;
 
+        // 攻撃の先行入力の初期化
+        attackInput = false;
+        attackInputDirection = Direction::Down;
+
         // 歩行アニメーションの初期化
         walkAnimCnt = 0;
         walkFrame = 0;
@@ -217,6 +221,8 @@ namespace Enemy
         {
             if (game->gameEnd)
             {
+                attackInput = false;
+
                 return;
             }
         }
@@ -245,10 +251,22 @@ namespace Enemy
         // 移動していたかを保存する
         bool wasMoving = moving;
 
+        // 沼地を移動しているかを保存する
+        bool onMud = IsMovingOnMud();
+
         // 移動できる状態なら移動する
         if (CanMove())
         {
             Move();
+        }
+
+        // ==============================
+        // 移動後の攻撃入力
+        // ==============================
+        if (aiControl == false)
+        {
+            // 次のマスに到着したら予約した攻撃を行う
+            AttackInput_Update();
         }
 
         // 移動後のアイテム取得
@@ -262,8 +280,16 @@ namespace Enemy
             // 移動している間はカウントを増やす
             walkAnimCnt++;
 
-            // 4フレームごとに画像を切り替える
-            if (walkAnimCnt >= 4)
+            // 通常時は4フレームごとに切り替える
+            int animSpeed = 4;
+
+            // 沼地では歩行アニメーションも遅くする
+            if (onMud)
+            {
+                animSpeed = 8;
+            }
+
+            if (walkAnimCnt >= animSpeed)
             {
                 walkAnimCnt = 0;
 
@@ -305,8 +331,8 @@ namespace Enemy
     }
 
     // ==============================
- // 2Pプレイヤーの操作
- // ==============================
+    // 2Pプレイヤーの操作
+    // ==============================
     void Object::PlayerControl()
     {
         // 2Pコントローラーの入力を取得
@@ -343,65 +369,83 @@ namespace Enemy
             }
         }
 
-        // 移動中の場合
-        if (moving)
-        {
-            return;
-        }
-
         // 攻撃中や硬直中の場合
         if (CanMove() == false)
         {
+            attackInput = false;
+
             return;
         }
 
         // ==============================
         // 移動方向を決める
         // ==============================
-
         int dx = 0;
         int dy = 0;
+
+        // 入力された方向
+        Direction inputDirection = direction;
 
         // 左方向
         if (inp.LStick.BL.on)
         {
-            direction = Direction::Left;
+            inputDirection = Direction::Left;
             dx = -1;
         }
 
         // 右方向
         else if (inp.LStick.BR.on)
         {
-            direction = Direction::Right;
+            inputDirection = Direction::Right;
             dx = 1;
         }
 
         // 上方向
         else if (inp.LStick.BU.on)
         {
-            direction = Direction::Up;
+            inputDirection = Direction::Up;
             dy = -1;
         }
 
         // 下方向
         else if (inp.LStick.BD.on)
         {
-            direction = Direction::Down;
+            inputDirection = Direction::Down;
             dy = 1;
+        }
+
+        // ==============================
+        // 攻撃の先行入力
+        // ==============================
+
+        // 移動中でも攻撃入力を受け付ける
+        if (inp.B1.down)
+        {
+            attackInput = true;
+
+            // ボタンを押したときの方向を保存する
+            attackInputDirection = inputDirection;
+        }
+
+        // 移動中の場合は到着するまで待つ
+        if (moving)
+        {
+            return;
         }
 
         // ==============================
         // 攻撃
         // ==============================
-        if (inp.B1.down)
+        if (attackInput)
         {
-            if (IsAttackReady())
-            {
-                StartEnemyAttack();
+            AttackInput_Update();
 
-                return;
-            }
+            // 攻撃を優先するため移動処理は行わない
+            return;
         }
+
+        // 停止中は入力方向に向きを変える
+        direction = inputDirection;
 
         // ==============================
         // 移動
@@ -422,6 +466,48 @@ namespace Enemy
         // 移動方向を設定
         SetMoveDirection(dx, dy);
     }
+
+    // ==============================
+    // 攻撃の先行入力を実行する
+    // ==============================
+    void Object::AttackInput_Update()
+    {
+        // 攻撃入力が予約されていない場合
+        if (!attackInput)
+        {
+            return;
+        }
+
+        // 攻撃中や硬直中の場合
+        if (!CanAttack())
+        {
+            attackInput = false;
+
+            return;
+        }
+
+        // 移動中は次のマスに到着するまで待つ
+        if (moving)
+        {
+            return;
+        }
+
+        // 攻撃できるか確認する
+        if (!IsAttackReady())
+        {
+            return;
+        }
+
+        // 保存していた攻撃方向に向く
+        direction = attackInputDirection;
+
+        // 攻撃入力の予約を解除する
+        attackInput = false;
+
+        // 攻撃開始
+        StartEnemyAttack();
+    }
+
     // ==============================
     // アイテムの取得
     // ==============================
@@ -478,6 +564,8 @@ namespace Enemy
         {
             SetMoveSpeed(3.0f);
         }
+
+        // 沼地による速度の減少はBChara側で行う
     }
 
     // ==============================
@@ -704,6 +792,9 @@ namespace Enemy
         // 新しい攻撃なので当たり判定を戻す
         attackHit = false;
 
+        // 攻撃入力の予約を解除する
+        attackInput = false;
+
         // 攻撃アニメーションを開始する
         StartAttack(attackTime);
     }
@@ -738,14 +829,14 @@ namespace Enemy
         // 攻撃開始から何フレーム経過したか
         int attackFrame = attackTime - actionTimer;
 
-        // 攻撃開始直後はまだ当たらない
-        if (attackFrame < 5)
+        // 攻撃開始3フレーム目から当たる
+        if (attackFrame < 3)
         {
             return false;
         }
 
-        // 攻撃を振り終わったら当たらない
-        if (attackFrame > 10)
+        // 攻撃開始15フレーム目まで当たる
+        if (attackFrame > 15)
         {
             return false;
         }
@@ -762,11 +853,11 @@ namespace Enemy
         // ==============================
         if (attackDirection == Direction::Down)
         {
-            // 勇者より下側40ピクセル以内
-            if (dy >= 0.0f && dy <= 40.0f)
+            // 勇者より下側48ピクセル以内
+            if (dy >= 0.0f && dy <= 48.0f)
             {
-                // 左右24ピクセル以内
-                if (dx >= -24.0f && dx <= 24.0f)
+                // 左右32ピクセル以内
+                if (dx >= -32.0f && dx <= 32.0f)
                 {
                     hit = true;
                 }
@@ -778,11 +869,11 @@ namespace Enemy
         // ==============================
         else if (attackDirection == Direction::Up)
         {
-            // 勇者より上側40ピクセル以内
-            if (dy <= 0.0f && dy >= -40.0f)
+            // 勇者より上側48ピクセル以内
+            if (dy <= 0.0f && dy >= -48.0f)
             {
-                // 左右24ピクセル以内
-                if (dx >= -24.0f && dx <= 24.0f)
+                // 左右32ピクセル以内
+                if (dx >= -32.0f && dx <= 32.0f)
                 {
                     hit = true;
                 }
@@ -794,11 +885,11 @@ namespace Enemy
         // ==============================
         else if (attackDirection == Direction::Left)
         {
-            // 勇者より左側40ピクセル以内
-            if (dx <= 0.0f && dx >= -40.0f)
+            // 勇者より左側48ピクセル以内
+            if (dx <= 0.0f && dx >= -48.0f)
             {
-                // 上下24ピクセル以内
-                if (dy >= -24.0f && dy <= 24.0f)
+                // 上下32ピクセル以内
+                if (dy >= -32.0f && dy <= 32.0f)
                 {
                     hit = true;
                 }
@@ -810,11 +901,11 @@ namespace Enemy
         // ==============================
         else if (attackDirection == Direction::Right)
         {
-            // 勇者より右側40ピクセル以内
-            if (dx >= 0.0f && dx <= 40.0f)
+            // 勇者より右側48ピクセル以内
+            if (dx >= 0.0f && dx <= 48.0f)
             {
-                // 上下24ピクセル以内
-                if (dy >= -24.0f && dy <= 24.0f)
+                // 上下32ピクセル以内
+                if (dy >= -32.0f && dy <= 32.0f)
                 {
                     hit = true;
                 }
@@ -871,6 +962,9 @@ namespace Enemy
     void Object::SetAIControl(bool flag)
     {
         aiControl = flag;
+
+        // 操作切り替え時に攻撃予約を解除する
+        attackInput = false;
     }
 
     // ==============================
