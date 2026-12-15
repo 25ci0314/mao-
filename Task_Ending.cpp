@@ -19,7 +19,7 @@ namespace  Ending
 	bool  Resource::Initialize()
 	{
 		//‰æ‘œ
-		this->imgBG = DG::Image::Create("./data/image/–‚‰¤éV’z01.png");
+		this->imgBG = DG::Image::Create("./data/image/–‚‰¤éV’z02.png");
 		this->imgMaoju = DG::Image::Create("./data/image/–‚‰¤é04.png");
 		this->imgSatu = DG::Image::Create("./data/image/ŽD‰J02.png");
 		this->imgRotou = DG::Image::Create("./data/image/˜H“ªƒƒS.png");
@@ -200,7 +200,7 @@ namespace  Ending
 			//”wŒi
 			{
 				auto dbg = ML::Box2D(0, 0, 1280, 720);
-				auto sbg = ML::Box2D(0, 0, 1920, 1080);
+				auto sbg = ML::Box2D(0, 0, 1280, 720);
 				this->res->imgBG->Draw(dbg, sbg);
 			}
 			//ŽD‰J
