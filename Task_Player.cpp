@@ -7,6 +7,7 @@
 #include "Task_Item.h"
 #include "Task_Game.h"
 #include "Task_Enemy.h"
+#include "sound.h"
 #include <cmath>
 #include "Task_StartTimer.h"
 
@@ -23,6 +24,10 @@ namespace Player
         this->horseImg = DG::Image::Create("./data/image/player_horse.png");
         this->dragonImg = DG::Image::Create("./data/image/player_dragon.png");
         this->deliveryGaugeImg = DG::Image::Create("./data/image/DeliveryGauge.png");
+        
+        
+        se::LoadFile("money", "./data/sound/se/Money.wav");
+        se::SetVolume("money", 100);
 
         return true;
     }
@@ -1427,6 +1432,8 @@ namespace Player
             //配達状態をリセット
             CancelDelivery();
 
+            se::Play("money");
+
             return;
         }
 
@@ -1450,6 +1457,8 @@ namespace Player
 
             //配達状態をリセット
             CancelDelivery();
+
+            se::Play("money");
 
             return;
         }

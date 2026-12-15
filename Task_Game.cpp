@@ -62,6 +62,7 @@ namespace Game
             "normal_bgm",
             "./data/sound/bgm/‚ä‚é‚­‚Ä‚¨‚»‚¢“V‘‚Æ’n–.mp3"
         );
+        bgm::VolumeControl("normal_bgm", 97);
 
         //this->imgSU = DG::Image::Create("./data/image/”•¶š‘fŞ02.png");
 
