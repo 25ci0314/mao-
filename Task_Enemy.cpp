@@ -157,6 +157,9 @@ namespace Enemy
             return false;
         }
 
+        //•`‰æ—Dæ‡ˆÊ
+        this->render2D_Priority[1] = 1.0f;
+
         // —EÒ‚Ì‰ŠúˆÊ’u
         SetPosition(10, 5);
 
