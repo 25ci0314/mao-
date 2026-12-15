@@ -108,7 +108,7 @@ namespace Player
         UpdateSpeed();
 
         //描画優先順位
-        render2D_Priority[1] = 1.0f;
+        render2D_Priority[1] = .9f;
 
         //ゲームスタートフラグ初期化
         this->gameStart = false;
