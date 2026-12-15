@@ -29,6 +29,8 @@ namespace  Title {
 		explanation1,//説明ページ2
 		explanation2,//説明ページ3
 		explanation3,//説明ページ4
+		explanation4,//説明ページ5
+		explanation5,//説明ページ6
 	};
 
 	TitleState state = TitleState::Title;
@@ -74,6 +76,8 @@ namespace  Title {
 		this->setumei1 = DG::Image::Create("./data/image/setumei.png");//説明画像2ページ
 		this->setumei2 = DG::Image::Create("./data/image/setumei01.png");//説明画像3ページ
 		this->setumei3 = DG::Image::Create("./data/image/setumei02.png");//説明画像3ページ
+		this->setumei4 = DG::Image::Create ("./data/image/setumei03.png");//説明画像3ページ
+		this->setumei5 = DG::Image::Create ("./data/image/setumei04.png");//説明画像3ページ
 		this->foot = DG::Image::Create("./data/image/foot.png");//足
 		this->horse = DG::Image::Create("./data/image/horse.png");//馬
 		this->doragon = DG::Image::Create("./data/image/doragon.png");//ドラゴン
@@ -101,6 +105,8 @@ namespace  Title {
 		this->setumei1.reset();
 		this->setumei2.reset();
 		this->setumei3.reset();
+		this->setumei4.reset ();
+		this->setumei5.reset ();
 		this->foot.reset();
 		this->horse.reset();
 		this->doragon.reset();
@@ -225,38 +231,36 @@ namespace  Title {
 
 
 			//セレクト画面
-			if (state == TitleState::ModeSelect) {
-
-				//足
-				{
-					if (mPos.x >= 0 && mPos.x <= 426 &&
-						mPos.y >= 465 && mPos.y <= 520) {
-						se::Play("se4");
-						state = TitleState::confirmation;//確認画面へ
-						moveMode = MoveMode::Foot; //移動方法を足に
+				if (state == TitleState::ModeSelect) {
+					//足
+					{
+						if (mPos.x >= 0 && mPos.x <= 426 &&
+							mPos.y >= 465 && mPos.y <= 520) {
+							se::Play ("se4");
+							state = TitleState::confirmation;//確認画面へ
+							moveMode = MoveMode::Foot; //移動方法を足に
+						}
+					}
+					//馬
+					{
+						if (mPos.x >= 427 && mPos.x <= 852 &&
+							mPos.y >= 465 && mPos.y <= 520) {
+							se::Play ("se4");
+							state = TitleState::confirmation;//確認画面へ
+							moveMode = MoveMode::Horse;//移動方法を馬に
+						}
+					}
+					//ドラゴン
+					{
+						if (mPos.x >= 853 && mPos.x <= 1278 &&
+							mPos.y >= 465 && mPos.y <= 520) {
+							se::Play ("se4");
+							state = TitleState::confirmation;//確認画面へ
+							moveMode = MoveMode::Doragon;//移動方法をドラゴンに
+						}
 					}
 				}
-				//馬
-				{
-					if (mPos.x >= 427 && mPos.x <= 852 &&
-						mPos.y >= 465 && mPos.y <= 520) {
-						se::Play("se4");
-						state = TitleState::confirmation;//確認画面へ
-						moveMode = MoveMode::Horse;//移動方法を馬に
-					}
-				}
-				//ドラゴン
-				{
-					if (mPos.x >= 853 && mPos.x <= 1278 &&
-						mPos.y >= 465 && mPos.y <= 520) {
-						se::Play("se4");
-						state = TitleState::confirmation;//確認画面へ
-						moveMode = MoveMode::Doragon;//移動方法をドラゴンに
-					}
-				}
 
-
-			}
 
 
 			switch (state) {
@@ -312,12 +316,46 @@ namespace  Title {
 				break;
 				// 説明画面4ページ
 			case TitleState::explanation3:
+				// はい
+				if (mPos.x >= 670 && mPos.x <= 890 &&
+					mPos.y >= 550 && mPos.y <= 615) {
+
+					state = TitleState::explanation4;
+					se::Play ("se5");
+				}
 				// いいえ
 				if (mPos.x >= 370 && mPos.x <= 600 &&
 					mPos.y >= 550 && mPos.y <= 615) {
 
 					state = TitleState::explanation2;
 					se::Play("se5");
+				}
+				break;
+				// 説明画面5ページ
+			case TitleState::explanation4:
+				// はい
+				if (mPos.x >= 670 && mPos.x <= 890 &&
+					mPos.y >= 550 && mPos.y <= 615) {
+
+					state = TitleState::explanation5;
+					se::Play ("se5");
+				}
+				// いいえ
+				else if (mPos.x >= 370 && mPos.x <= 600 &&
+					mPos.y >= 550 && mPos.y <= 615) {
+
+					state = TitleState::explanation3;
+					se::Play ("se5");
+				}
+				break;
+			case TitleState::explanation5:
+			
+				// いいえ
+			 if (mPos.x >= 370 && mPos.x <= 600 &&
+				mPos.y >= 550 && mPos.y <= 615) {
+
+				state = TitleState::explanation4;
+				se::Play ("se5");
 				}
 				break;
 			}
@@ -453,7 +491,7 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 0 && mPos.x <= 426 &&
-					mPos.y >= 465 && mPos.y <= 520)
+					mPos.y >= 400 && mPos.y <= 630)
 					// 大きくする
 				{
 
@@ -475,7 +513,7 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 427 && mPos.x <= 852 &&
-					mPos.y >= 465 && mPos.y <= 520)
+				    mPos.y >= 400 && mPos.y <= 630)
 					// 大きくする
 				{
 
@@ -495,7 +533,7 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 853 && mPos.x <= 1278 &&
-					mPos.y >= 465 && mPos.y <= 520)
+					mPos.y >= 400 && mPos.y <= 630)
 					// 大きくする
 				{
 
@@ -809,6 +847,26 @@ namespace  Title {
 				this->res->setumei3->Draw(draw, src);
 			}
 
+			// はい画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 670 && mPos.x <= 890 &&
+					mPos.y >= 550 && mPos.y <= 615)
+					// 大きくする
+				{
+					draw = ML::Box2D (585, 540, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (600, 550, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 447, 447);
+				this->res->pagemoveon->Draw (draw, src);
+			}
+
 			// いいえ画像
 			{
 				ML::Box2D draw;
@@ -828,6 +886,7 @@ namespace  Title {
 				ML::Box2D src(0, 0, 1300, 1300);
 				this->res->pageback->Draw(draw, src);
 			}
+
 			//キャンセル画像
 			{
 				ML::Box2D  draw(1180, 0, 100, 100);
@@ -835,6 +894,122 @@ namespace  Title {
 
 				draw.Offset(0, 0);
 				this->res->kyanseru->Draw(draw, src);
+			}
+		}
+		//説明画面5ページ
+		if (state == TitleState::explanation4) {
+			//緑背景
+			{
+				ML::Box2D  draw (0, 0, 1280, 780);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->GB->Draw (draw, src);
+			}
+			//説明画面
+			{
+				ML::Box2D  draw (200, 0, 780, 560);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->setumei4->Draw (draw, src);
+			}
+
+			// はい画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 670 && mPos.x <= 890 &&
+					mPos.y >= 550 && mPos.y <= 615)
+					// 大きくする
+				{
+					draw = ML::Box2D (585, 540, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (600, 550, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 447, 447);
+				this->res->pagemoveon->Draw (draw, src);
+			}
+
+			// いいえ画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 370 && mPos.x <= 600 &&
+					mPos.y >= 550 && mPos.y <= 615)
+					// 大きくする
+				{
+					draw = ML::Box2D (285, 540, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (300, 550, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 1300, 1300);
+				this->res->pageback->Draw (draw, src);
+			}
+			//キャンセル画像
+			{
+				ML::Box2D  draw (1180, 0, 100, 100);
+				ML::Box2D  src (0, 0, 1200, 1200);
+
+				draw.Offset (0, 0);
+				this->res->kyanseru->Draw (draw, src);
+			}
+		}
+		//説明画面6ページ
+		if (state == TitleState::explanation5) {
+			//緑背景
+			{
+				ML::Box2D  draw (0, 0, 1280, 780);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->GB->Draw (draw, src);
+			}
+			//説明画面
+			{
+				ML::Box2D  draw (200, 0, 780, 560);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->setumei5->Draw (draw, src);
+			}
+
+		
+
+			// いいえ画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 370 && mPos.x <= 600 &&
+					mPos.y >= 550 && mPos.y <= 615)
+					// 大きくする
+				{
+					draw = ML::Box2D (285, 540, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (300, 550, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 1300, 1300);
+				this->res->pageback->Draw (draw, src);
+			}
+			//キャンセル画像
+			{
+				ML::Box2D  draw (1180, 0, 100, 100);
+				ML::Box2D  src (0, 0, 1200, 1200);
+
+				draw.Offset (0, 0);
+				this->res->kyanseru->Draw (draw, src);
 			}
 		}
 	}
