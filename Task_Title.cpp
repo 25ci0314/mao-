@@ -71,7 +71,7 @@ namespace  Title {
 		this->horseCPU = DG::Image::Create("./data/image/houseCPUbattle.png");//”nƒ‚[ƒh‚ÌCPUí‰æ‘œ
 		this->doragonCPU = DG::Image::Create("./data/image/doragonCPUbattle.png");//—³ƒ‚[ƒh‚ÌCPUí‰æ‘œ
 		this->cpubattle = DG::Image::Create("./data/image/cpubattle.png");//CPUí‰æ‘œ
-		this->BG = DG::Image::Create("./data/image/BG0.png");//•”wŒi‰æ‘œ
+		this->BG = DG::Image::Create("./data/image/kuro1.png");//•”wŒi‰æ‘œ
 		this->setumei0 = DG::Image::Create("./data/image/–‚‰¤é‚ÌŽØ—p‘‘›“®.png");//à–¾‰æ‘œ1ƒy[ƒW
 		this->setumei1 = DG::Image::Create("./data/image/setumei.png");//à–¾‰æ‘œ2ƒy[ƒW
 		this->setumei2 = DG::Image::Create("./data/image/setumei01.png");//à–¾‰æ‘œ3ƒy[ƒW
@@ -392,13 +392,15 @@ namespace  Title {
 	//u‚Q‚c•`‰æv‚PƒtƒŒ[ƒ€–ˆ‚És‚¤ˆ—
 	void  Object::Render2D_AF() {
 		//”wŒi‰æ‘œ
-		if (state == TitleState::ModeSelect || state == TitleState::Title) {
+		if (state != TitleState::ModeSelect) {
+			if (state == TitleState::ModeSelect || state == TitleState::Title) {
 
-			ML::Box2D  draw(0, 0, 1280, 780);
-			ML::Box2D  src(0, 0, 1536, 1024);
+				ML::Box2D  draw(0, 0, 1280, 780);
+				ML::Box2D  src(0, 0, 1536, 1024);
 
-			draw.Offset(0, 0);
-			this->res->img->Draw(draw, src);
+				draw.Offset(0, 0);
+				this->res->img->Draw(draw, src);
+			}
 		}
 
 
