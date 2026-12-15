@@ -20,7 +20,7 @@ namespace  Ending
 	{
 		//‰æ‘œ
 		this->imgBG = DG::Image::Create("./data/image/–‚‰¤éV’z01.png");
-		this->imgMaoju = DG::Image::Create("./data/image/–‚‰¤é03.png");
+		this->imgMaoju = DG::Image::Create("./data/image/–‚‰¤é04.png");
 		this->imgSatu = DG::Image::Create("./data/image/ŽD‰J02.png");
 		this->imgRotou = DG::Image::Create("./data/image/˜H“ªƒƒS.png");
 		this->imgE = DG::Image::Create("./data/image/spacekey.png");
@@ -174,10 +174,10 @@ namespace  Ending
 			this->Spy = Spy + 10;
 		}
 
-		/*auto inp = ge->in1->GetState();
-		if (inp.S1.down) {
-			this->time = 0;
-		}*/
+		/* auto inp = ge->in1->GetState();
+	   if (inp.S1.down) {
+		   this->time = 0;
+	   }*/
 
 		this->Tcnt++;
 		this->timecnt++;
@@ -231,7 +231,7 @@ namespace  Ending
 			//”wŒi
 			{
 				ML::Box2D draw(0, 0, 1280, 720);
-				ML::Box2D src(0, 0, 1920, 1080);
+				ML::Box2D src(0, 0, 1280, 720);
 				this->res->imgMaoju->Draw(draw, src);
 			}
 			//‰J
