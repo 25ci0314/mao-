@@ -530,6 +530,7 @@ namespace  Title {
 				ML::Box2D src(0, 0, 1328, 1184);
 				this->res->horse->Draw(draw, src);
 			}
+
 			// ドラゴン画像
 			{
 				ML::Box2D draw;
@@ -692,7 +693,6 @@ namespace  Title {
 				draw.Offset(0, 0);
 				this->res->kyanseru->Draw(draw, src);
 			}
-
 		}
 
 		//説明画面2ページ
