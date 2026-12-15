@@ -1,5 +1,5 @@
 //-------------------------------------------------------------------
-//
+//スタートタイマー
 //-------------------------------------------------------------------
 #include  "MyPG.h"
 #include  "Task_StartTimer.h"
@@ -11,7 +11,7 @@ namespace  StartTimer
 	//リソースの初期化
 	bool  Resource::Initialize()
 	{
-		this->imgN = DG::Image::Create("./data/image/数文字素材02.png");
+		this->imgN = DG::Image::Create("./data/image/数字列.png");
 		this->imgBG = DG::Image::Create("./data/image/kuro1.png");
 		return true;
 	}
@@ -74,9 +74,11 @@ namespace  StartTimer
 				srcRed,
 				ML::Color(0.85f, 1, 1, 1));
 		}
-		ML::Box2D draw(this->pos.x - 64, this->pos.y - 64, 128, 128);
-		ML::Box2D src(this->tn * 64, 0, 64, 64);
-		this->res->imgN->Draw(draw, src);
+		{
+			ML::Box2D draw(this->pos.x - 64, this->pos.y - (128 * 3 / 2), 128, 128 * 3);
+			ML::Box2D src(this->tn * 217, 0, 217, 724);
+			this->res->imgN->Draw(draw, src);
+		}
 	}
 	//★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 	//以下は基本的に変更不要なメソッド

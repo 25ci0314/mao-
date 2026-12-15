@@ -13,6 +13,7 @@
 #include "Task_Enemy.h"
 #include "Task_AI.h"
 #include "Task_Item.h"
+#include "Task_StartTimer.h"
 
 //-------------------------------------------------------------------
 //タイトル画面のゲームモード
@@ -62,6 +63,7 @@ namespace Game
             "./data/sound/bgm/ゆるくておそい天国と地獄.mp3"
         );
 
+        //this->imgSU = DG::Image::Create("./data/image/数文字素材02.png");
 
         return true;
     }
@@ -71,6 +73,7 @@ namespace Game
     //-------------------------------------------------------------------
     bool Resource::Finalize()
     {
+        this->imgSU.reset();
 
         return true;
     }
@@ -109,8 +112,11 @@ namespace Game
         this->debt = 10000;
 
         //---------------------------------------------------------------
-        //ゲーム終了関係の初期化
+        //ゲーム関係の初期化
         //---------------------------------------------------------------
+
+        //ゲーム開始フラグ
+        this->gameStart = false;
 
         //ゲーム終了フラグ
         this->gameEnd = false;
@@ -139,6 +145,10 @@ namespace Game
         this->limit = 60 * 60 * 3;
 
         this->time = this->limit;
+
+        //スタートタイマー
+        auto st = StartTimer::Object::Create(true);
+        st->pos = ML::Vec2(1280 / 2, 720 / 2);
 
         //UIタスク生成
         auto ui = UI::Object::Create(true);
@@ -297,6 +307,19 @@ namespace Game
     void Object::UpDate()
     {
         //---------------------------------------------------------------
+        //ゲームスタートの処理
+        //---------------------------------------------------------------
+
+        auto st = ge->GetTask<StartTimer::Object>(
+            StartTimer::defGroupName,
+            StartTimer::defName
+        );
+
+        if (st == nullptr) {
+            gameStart = true;
+        }
+
+        //---------------------------------------------------------------
         //勝敗確定後の処理
         //---------------------------------------------------------------
 
@@ -319,7 +342,9 @@ namespace Game
 
         if (this->time > 0)
         {
-            this->time--;
+            if (this->gameStart) {
+                this->time--;
+            }
         }
 
         //残り時間がマイナスにならないようにする

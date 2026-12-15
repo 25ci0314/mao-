@@ -8,6 +8,7 @@
 #include "Task_Game.h"
 #include "Task_Enemy.h"
 #include <cmath>
+#include "Task_StartTimer.h"
 
 namespace Player
 {
@@ -108,6 +109,9 @@ namespace Player
 
         //描画優先順位
         render2D_Priority[1] = 1.0f;
+
+        //ゲームスタートフラグ初期化
+        this->gameStart = false;
 
         return true;
     }
@@ -549,6 +553,15 @@ namespace Player
         auto item = ge->GetTask<Item::Object>(
             Item::defGroupName, Item::defName);
 
+        auto st = ge->GetTask<StartTimer::Object>(
+            StartTimer::defGroupName,
+            StartTimer::defName
+        );
+
+        if (st == nullptr) {
+            this->gameStart = true;
+        }
+
         if (board == nullptr)
         {
             return;
@@ -563,303 +576,304 @@ namespace Player
         }
 
         auto inp = ge->in1->GetState();
+        if (this->gameStart) {
+            //飛行関係
+            UpdateFly();
 
-        //飛行関係
-        UpdateFly();
-
-        //B2ボタンで飛行開始
-        if (inp.B2.down)
-        {
-            StartFly();
-        }
-
-        //被弾後の速度上昇時間
-        if (damageSpeedTimer > 0)
-        {
-            damageSpeedTimer--;
-        }
-
-        //無敵時間
-        if (invincibleTimer > 0)
-        {
-            invincibleTimer--;
-        }
-
-        UpdateSpeed();
-
-        //停止アイテム
-        bool stopped = false;
-
-        if (item != nullptr)
-        {
-            if (item->IsStopped() && !flying)
+            //B2ボタンで飛行開始
+            if (inp.B2.down)
             {
-                stopped = true;
+                StartFly();
             }
-        }
 
-        //停止アイテム使用中以外
-        if (!stopped)
-        {
-            //移動中でも荷物操作を受け付ける
-            if (inp.B1.down && !flying && !delivering)
+            //被弾後の速度上昇時間
+            if (damageSpeedTimer > 0)
             {
-                if (GetPackageCount() > 0)
+                damageSpeedTimer--;
+            }
+
+            //無敵時間
+            if (invincibleTimer > 0)
+            {
+                invincibleTimer--;
+            }
+
+            UpdateSpeed();
+
+            //停止アイテム
+            bool stopped = false;
+
+            if (item != nullptr)
+            {
+                if (item->IsStopped() && !flying)
                 {
-                    packageInput = true;
+                    stopped = true;
                 }
             }
 
-            //停止している場合はすぐに荷物操作
-            PackageInput_Update();
-
-            //配達中以外は移動入力を受け付ける
-            if (!delivering)
+            //停止アイテム使用中以外
+            if (!stopped)
             {
-                //移動入力
-                if (inp.LStick.BL.on)
+                //移動中でも荷物操作を受け付ける
+                if (inp.B1.down && !flying && !delivering)
                 {
-                    inputX = -1;
-                    inputY = 0;
-                }
-                else if (inp.LStick.BR.on)
-                {
-                    inputX = 1;
-                    inputY = 0;
-                }
-                else if (inp.LStick.BU.on)
-                {
-                    inputX = 0;
-                    inputY = -1;
-                }
-                else if (inp.LStick.BD.on)
-                {
-                    inputX = 0;
-                    inputY = 1;
+                    if (GetPackageCount() > 0)
+                    {
+                        packageInput = true;
+                    }
                 }
 
-                //次の移動先を決定
-                if (!moving)
+                //停止している場合はすぐに荷物操作
+                PackageInput_Update();
+
+                //配達中以外は移動入力を受け付ける
+                if (!delivering)
                 {
-                    //下向き
-                    if (inputY == 1)
+                    //移動入力
+                    if (inp.LStick.BL.on)
                     {
-                        direction = 0;
+                        inputX = -1;
+                        inputY = 0;
                     }
-                    //左向き
-                    else if (inputX == -1)
+                    else if (inp.LStick.BR.on)
                     {
-                        direction = 1;
+                        inputX = 1;
+                        inputY = 0;
                     }
-                    //右向き
-                    else if (inputX == 1)
+                    else if (inp.LStick.BU.on)
                     {
-                        direction = 2;
+                        inputX = 0;
+                        inputY = -1;
                     }
-                    //上向き
-                    else if (inputY == -1)
+                    else if (inp.LStick.BD.on)
                     {
-                        direction = 3;
+                        inputX = 0;
+                        inputY = 1;
                     }
 
-                    int nx = mapX + inputX;
-                    int ny = mapY + inputY;
-
-                    if (inputX != 0 || inputY != 0)
+                    //次の移動先を決定
+                    if (!moving)
                     {
-                        if (CanMoveTo(nx, ny))
+                        //下向き
+                        if (inputY == 1)
                         {
-                            targetX = nx;
-                            targetY = ny;
+                            direction = 0;
+                        }
+                        //左向き
+                        else if (inputX == -1)
+                        {
+                            direction = 1;
+                        }
+                        //右向き
+                        else if (inputX == 1)
+                        {
+                            direction = 2;
+                        }
+                        //上向き
+                        else if (inputY == -1)
+                        {
+                            direction = 3;
+                        }
 
-                            moving = true;
+                        int nx = mapX + inputX;
+                        int ny = mapY + inputY;
+
+                        if (inputX != 0 || inputY != 0)
+                        {
+                            if (CanMoveTo(nx, ny))
+                            {
+                                targetX = nx;
+                                targetY = ny;
+
+                                moving = true;
+                            }
                         }
                     }
                 }
-            }
 
-            //移動先の沼地を考慮して速度を更新
-            UpdateSpeed();
+                //移動先の沼地を考慮して速度を更新
+                UpdateSpeed();
 
-            //移動処理
-            if (moving)
-            {
-                float goalX = board->boardX + targetX * board->cellSize;
-                float goalY = board->boardY + targetY * board->cellSize;
-
-                //右移動
-                if (posX < goalX)
+                //移動処理
+                if (moving)
                 {
-                    posX += speed;
+                    float goalX = board->boardX + targetX * board->cellSize;
+                    float goalY = board->boardY + targetY * board->cellSize;
 
-                    if (posX > goalX)
-                    {
-                        posX = goalX;
-                    }
-                }
-                //左移動
-                else if (posX > goalX)
-                {
-                    posX -= speed;
-
+                    //右移動
                     if (posX < goalX)
                     {
-                        posX = goalX;
+                        posX += speed;
+
+                        if (posX > goalX)
+                        {
+                            posX = goalX;
+                        }
                     }
-                }
-
-                //下移動
-                if (posY < goalY)
-                {
-                    posY += speed;
-
-                    if (posY > goalY)
+                    //左移動
+                    else if (posX > goalX)
                     {
-                        posY = goalY;
-                    }
-                }
-                //上移動
-                else if (posY > goalY)
-                {
-                    posY -= speed;
+                        posX -= speed;
 
+                        if (posX < goalX)
+                        {
+                            posX = goalX;
+                        }
+                    }
+
+                    //下移動
                     if (posY < goalY)
                     {
-                        posY = goalY;
+                        posY += speed;
+
+                        if (posY > goalY)
+                        {
+                            posY = goalY;
+                        }
+                    }
+                    //上移動
+                    else if (posY > goalY)
+                    {
+                        posY -= speed;
+
+                        if (posY < goalY)
+                        {
+                            posY = goalY;
+                        }
+                    }
+
+                    //次のマスに到着
+                    if (posX == goalX && posY == goalY)
+                    {
+                        mapX = targetX;
+                        mapY = targetY;
+
+                        moving = false;
+
+                        //ワープ処理
+                        Warp_Update();
+
+                        //予約されていた荷物操作を実行
+                        PackageInput_Update();
+
+                        UpdateSpeed();
                     }
                 }
 
-                //次のマスに到着
-                if (posX == goalX && posY == goalY)
+                //置いた荷物の再取得防止
+                if (dropLock)
                 {
-                    mapX = targetX;
-                    mapY = targetY;
-
-                    moving = false;
-
-                    //ワープ処理
-                    Warp_Update();
-
-                    //予約されていた荷物操作を実行
-                    PackageInput_Update();
-
-                    UpdateSpeed();
+                    if (mapX != dropX || mapY != dropY)
+                    {
+                        dropLock = false;
+                    }
                 }
-            }
 
-            //置いた荷物の再取得防止
-            if (dropLock)
+                //荷物取得
+                if (!flying && !dropLock)
+                {
+                    if (GetPackageCount() < GetMaxPackage())
+                    {
+                        PickupPackage();
+                    }
+                }
+
+                //荷物の追従
+                PackageFollow();
+            }
+            else
             {
-                if (mapX != dropX || mapY != dropY)
-                {
-                    dropLock = false;
-                }
+                //停止中は荷物操作の予約を解除
+                packageInput = false;
             }
 
-            //荷物取得
-            if (!flying && !dropLock)
+            //勇者の攻撃判定
+            auto enemy = ge->GetTask<Enemy::Object>(
+                Enemy::defGroupName, Enemy::defName);
+
+            if (enemy != nullptr)
             {
-                if (GetPackageCount() < GetMaxPackage())
+                if (enemy->CheckAttackHit(posX, posY, IsFlying()))
                 {
-                    PickupPackage();
+                    bool powerUp = false;
+
+                    if (item != nullptr)
+                    {
+                        powerUp = item->IsPowerUp();
+                    }
+
+                    TakeDamage(powerUp);
                 }
             }
 
-            //荷物の追従
-            PackageFollow();
-        }
-        else
-        {
-            //停止中は荷物操作の予約を解除
-            packageInput = false;
-        }
-
-        //勇者の攻撃判定
-        auto enemy = ge->GetTask<Enemy::Object>(
-            Enemy::defGroupName, Enemy::defName);
-
-        if (enemy != nullptr)
-        {
-            if (enemy->CheckAttackHit(posX, posY, IsFlying()))
+            //爆弾の判定
+            if (item != nullptr)
             {
-                bool powerUp = false;
-
-                if (item != nullptr)
+                if (item->CheckBombExplosion(mapX, mapY))
                 {
-                    powerUp = item->IsPowerUp();
-                }
-
-                TakeDamage(powerUp);
-            }
-        }
-
-        //爆弾の判定
-        if (item != nullptr)
-        {
-            if (item->CheckBombExplosion(mapX, mapY))
-            {
-                if (!flying)
-                {
-                    TakeDamage(item->IsPowerUp());
+                    if (!flying)
+                    {
+                        TakeDamage(item->IsPowerUp());
+                    }
                 }
             }
-        }
 
-        //攻撃判定の後に配達を処理する
-        UpdateDelivery();
+            //攻撃判定の後に配達を処理する
+            UpdateDelivery();
 
-        //停止中・配達中はアニメーションを止める
-        if (stopped || delivering)
-        {
-            animCnt = 0;
-            animFrame = 0;
-            return;
-        }
-
-        //アニメーション
-        bool canContinue = false;
-
-        if (inputX != 0 || inputY != 0)
-        {
-            canContinue = CanMoveTo(
-                mapX + inputX, mapY + inputY);
-        }
-
-        //通常のアニメーション速度
-        int animSpeed = 3;
-
-        //ドラゴンのアニメーション速度
-        if (IsDoragonMode())
-        {
-            animSpeed = 6;
-        }
-
-        //沼地ではアニメーションも遅くする
-        if (IsMovingOnMud())
-        {
-            animSpeed *= 2;
-        }
-
-        //移動中または飛行中
-        if (moving || canContinue || flying)
-        {
-            animCnt++;
-
-            if (animCnt >= animSpeed)
+            //停止中・配達中はアニメーションを止める
+            if (stopped || delivering)
             {
                 animCnt = 0;
-                animFrame++;
+                animFrame = 0;
+                return;
+            }
 
-                if (animFrame >= 4)
+            //アニメーション
+            bool canContinue = false;
+
+            if (inputX != 0 || inputY != 0)
+            {
+                canContinue = CanMoveTo(
+                    mapX + inputX, mapY + inputY);
+            }
+
+            //通常のアニメーション速度
+            int animSpeed = 3;
+
+            //ドラゴンのアニメーション速度
+            if (IsDoragonMode())
+            {
+                animSpeed = 6;
+            }
+
+            //沼地ではアニメーションも遅くする
+            if (IsMovingOnMud())
+            {
+                animSpeed *= 2;
+            }
+
+            //移動中または飛行中
+            if (moving || canContinue || flying)
+            {
+                animCnt++;
+
+                if (animCnt >= animSpeed)
                 {
-                    animFrame = 0;
+                    animCnt = 0;
+                    animFrame++;
+
+                    if (animFrame >= 4)
+                    {
+                        animFrame = 0;
+                    }
                 }
             }
-        }
-        else
-        {
-            animCnt = 0;
-            animFrame = 0;
+            else
+            {
+                animCnt = 0;
+                animFrame = 0;
+            }
         }
     }
 

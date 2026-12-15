@@ -3,6 +3,7 @@
 #include "Task_Board.h"
 #include "Task_Game.h"
 #include "Task_Item.h"
+#include "Task_StartTimer.h"
 
 namespace Enemy
 {
@@ -198,6 +199,8 @@ namespace Enemy
         // 最初は待機モーション
         UpdateMotion(Motion::Idle);
 
+        this->gameStarted = false;
+
         // AIで勇者を操作する
         // Game側で対戦モードに合わせて変更する
         aiControl = true;
@@ -227,106 +230,118 @@ namespace Enemy
             }
         }
 
-        // 攻撃状態や硬直時間を更新する
-        UpdateActionState();
+        //スタートタイマー取得
+        auto st = ge->GetTask<StartTimer::Object>(
+            StartTimer::defGroupName,
+            StartTimer::defName
+        );
 
-        // ==============================
-        // 移動速度の更新
-        // ==============================
-        Speed_Update();
-
-        // ==============================
-        // アイテムの取得
-        // ==============================
-        Item_Update();
-
-        // ==============================
-        // 二人対戦の場合
-        // ==============================
-        if (aiControl == false)
-        {
-            PlayerControl();
+        if (st == nullptr) {
+            this->gameStarted = true;
         }
 
-        // 移動していたかを保存する
-        bool wasMoving = moving;
+        if (this->gameStarted) {
+            // 攻撃状態や硬直時間を更新する
+            UpdateActionState();
 
-        // 沼地を移動しているかを保存する
-        bool onMud = IsMovingOnMud();
+            // ==============================
+            // 移動速度の更新
+            // ==============================
+            Speed_Update();
 
-        // 移動できる状態なら移動する
-        if (CanMove())
-        {
-            Move();
-        }
+            // ==============================
+            // アイテムの取得
+            // ==============================
+            Item_Update();
 
-        // ==============================
-        // 移動後の攻撃入力
-        // ==============================
-        if (aiControl == false)
-        {
-            // 次のマスに到着したら予約した攻撃を行う
-            AttackInput_Update();
-        }
-
-        // 移動後のアイテム取得
-        Item_Update();
-
-        // ==============================
-        // 歩行アニメーションの更新
-        // ==============================
-        if (wasMoving)
-        {
-            // 移動している間はカウントを増やす
-            walkAnimCnt++;
-
-            // 通常時は4フレームごとに切り替える
-            int animSpeed = 4;
-
-            // 沼地では歩行アニメーションも遅くする
-            if (onMud)
+            // ==============================
+            // 二人対戦の場合
+            // ==============================
+            if (aiControl == false)
             {
-                animSpeed = 8;
+                PlayerControl();
             }
 
-            if (walkAnimCnt >= animSpeed)
+            // 移動していたかを保存する
+            bool wasMoving = moving;
+
+            // 沼地を移動しているかを保存する
+            bool onMud = IsMovingOnMud();
+
+            // 移動できる状態なら移動する
+            if (CanMove())
             {
-                walkAnimCnt = 0;
+                Move();
+            }
 
-                walkFrame++;
+            // ==============================
+            // 移動後の攻撃入力
+            // ==============================
+            if (aiControl == false)
+            {
+                // 次のマスに到着したら予約した攻撃を行う
+                AttackInput_Update();
+            }
 
-                // 歩行画像は横に4コマある
-                if (walkFrame >= 4)
+            // 移動後のアイテム取得
+            Item_Update();
+
+            // ==============================
+            // 歩行アニメーションの更新
+            // ==============================
+            if (wasMoving)
+            {
+                // 移動している間はカウントを増やす
+                walkAnimCnt++;
+
+                // 通常時は4フレームごとに切り替える
+                int animSpeed = 4;
+
+                // 沼地では歩行アニメーションも遅くする
+                if (onMud)
                 {
-                    walkFrame = 0;
+                    animSpeed = 8;
+                }
+
+                if (walkAnimCnt >= animSpeed)
+                {
+                    walkAnimCnt = 0;
+
+                    walkFrame++;
+
+                    // 歩行画像は横に4コマある
+                    if (walkFrame >= 4)
+                    {
+                        walkFrame = 0;
+                    }
                 }
             }
-        }
-        else
-        {
-            // 止まっているときは最初の画像に戻す
-            walkAnimCnt = 0;
-            walkFrame = 0;
-        }
+            else
+            {
+                // 止まっているときは最初の画像に戻す
+                walkAnimCnt = 0;
+                walkFrame = 0;
+            }
 
-        // ==============================
-        // 勇者のモーションを決める
-        // ==============================
+            // ==============================
+            // 勇者のモーションを決める
+            // ==============================
 
-        // 攻撃している場合
-        if (actionState == ActionState::Attack)
-        {
-            UpdateMotion(Motion::Attack);
-        }
-        // 移動している場合
-        else if (moving)
-        {
-            UpdateMotion(Motion::Walk);
-        }
-        // 何もしていない場合
-        else
-        {
-            UpdateMotion(Motion::Idle);
+            // 攻撃している場合
+            if (actionState == ActionState::Attack)
+            {
+                UpdateMotion(Motion::Attack);
+            }
+            // 移動している場合
+            else if (moving)
+            {
+                UpdateMotion(Motion::Walk);
+            }
+            // 何もしていない場合
+            else
+            {
+                UpdateMotion(Motion::Idle);
+            }
         }
     }
 

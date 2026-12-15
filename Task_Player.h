@@ -177,5 +177,8 @@ namespace Player
 
         bool IsInvincible();
         void TakeDamage(bool powerUp);
+
+        //ゲームスタートフラグ（仮）
+        bool gameStart;
     };
 }

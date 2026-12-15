@@ -86,5 +86,7 @@ namespace Enemy
         //ƒAƒCƒeƒ€ŠÖŒW
         void Item_Update();
         void Speed_Update();
+
+        bool gameStarted;
     };
 }
