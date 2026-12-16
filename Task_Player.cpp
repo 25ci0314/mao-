@@ -190,13 +190,17 @@ namespace Player
             }
             else
             {
-                speed = 3.3f;
+                speed = 3.4f;
             }
         }
-        //徒歩・ドラゴンモード
-        else
+        if (IsDoragonMode())
         {
             speed = 3.0f;
+        }
+        //徒歩
+        else
+        {
+            speed = 3.3f;
         }
 
         //被弾後は一時的に移動速度を上げる
