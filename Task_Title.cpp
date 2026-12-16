@@ -269,7 +269,7 @@ namespace  Title {
 
 				// はい
 				if (mPos.x >= 610 && mPos.x <= 850 &&
-					mPos.y >= 550 && mPos.y <= 685){
+					mPos.y >= 570 && mPos.y <= 695) {
 	
 					state = TitleState::explanation1;
 					se::Play("se5");
@@ -290,7 +290,7 @@ namespace  Title {
 
 				// いいえ
 				else if (mPos.x >= 310 && mPos.x <= 560 &&
-					     mPos.y >= 550 && mPos.y <= 685) {
+					mPos.y >= 570 && mPos.y <= 695) {
 
 					state = TitleState::explanation0;
 					se::Play("se5");
@@ -309,7 +309,7 @@ namespace  Title {
 				}
 				// いいえ
 				else if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685) {
+					mPos.y >= 570 && mPos.y <= 695) {
 
 					state = TitleState::explanation1;
 					se::Play("se5");
@@ -326,7 +326,7 @@ namespace  Title {
 				}
 				// いいえ
 				else if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685) {
+					mPos.y >= 570 && mPos.y <= 695) {
 
 					state = TitleState::explanation2;
 					se::Play("se5");
@@ -353,7 +353,7 @@ namespace  Title {
 			
 				// いいえ
 				if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685) {
+					mPos.y >= 570 && mPos.y <= 695) {
 
 				state = TitleState::explanation4;
 				se::Play ("se5");
@@ -670,15 +670,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 610 && mPos.x <= 850 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D(585, 540, 280, 150);
+					draw = ML::Box2D(585, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D(600, 550, 250, 120);
+					draw = ML::Box2D(600, 570, 250, 120);
 				}
 
 				ML::Box2D src(0, 0, 447, 447);
@@ -719,15 +719,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 610 && mPos.x <= 850 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D(585, 540, 280, 150);
+					draw = ML::Box2D (585, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D(600, 550, 250, 120);
+					draw = ML::Box2D (600, 570, 250, 120);
 				}
 
 				ML::Box2D src(0, 0, 447, 447);
@@ -739,15 +739,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D(285, 540, 280, 150);
+					draw = ML::Box2D (285, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D(300, 550, 250, 120);
+					draw = ML::Box2D (300, 570, 250, 120);
 				}
 
 				ML::Box2D src(0, 0, 1300, 1300);
@@ -787,15 +787,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 610 && mPos.x <= 850 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D(585, 540, 280, 150);
+					draw = ML::Box2D (585, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D(600, 550, 250, 120);
+					draw = ML::Box2D (600, 570, 250, 120);
 				}
 
 				ML::Box2D src(0, 0, 447, 447);
@@ -807,15 +807,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D(285, 540, 280, 150);
+					draw = ML::Box2D(285, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D(300, 550, 250, 120);
+					draw = ML::Box2D(300, 570, 250, 120);
 				}
 
 				ML::Box2D src(0, 0, 1300, 1300);
@@ -854,15 +854,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 610 && mPos.x <= 850 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D (585, 540, 280, 150);
+					draw = ML::Box2D (585, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D (600, 550, 250, 120);
+					draw = ML::Box2D (600, 570, 250, 120);
 				}
 
 				ML::Box2D src (0, 0, 447, 447);
@@ -874,15 +874,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D(285, 540, 280, 150);
+					draw = ML::Box2D (285, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D(300, 550, 250, 120);
+					draw = ML::Box2D (300, 570, 250, 120);
 				}
 
 				ML::Box2D src(0, 0, 1300, 1300);
@@ -922,15 +922,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 610 && mPos.x <= 850 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D (585, 540, 280, 150);
+					draw = ML::Box2D (585, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D (600, 550, 250, 120);
+					draw = ML::Box2D (600, 570, 250, 120);
 				}
 
 				ML::Box2D src (0, 0, 447, 447);
@@ -942,15 +942,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D (285, 540, 280, 150);
+					draw = ML::Box2D (285, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D (300, 550, 250, 120);
+					draw = ML::Box2D (300, 570, 250, 120);
 				}
 
 				ML::Box2D src (0, 0, 1300, 1300);
@@ -991,15 +991,15 @@ namespace  Title {
 				ML::Box2D draw;
 
 				if (mPos.x >= 310 && mPos.x <= 560 &&
-					mPos.y >= 550 && mPos.y <= 685)
+					mPos.y >= 570 && mPos.y <= 695)
 					// 大きくする
 				{
-					draw = ML::Box2D (285, 540, 280, 150);
+					draw = ML::Box2D (285, 560, 280, 150);
 				}
 				else
 					// 通常サイズ
 				{
-					draw = ML::Box2D (300, 550, 250, 120);
+					draw = ML::Box2D (300, 570, 250, 120);
 				}
 
 				ML::Box2D src (0, 0, 1300, 1300);
