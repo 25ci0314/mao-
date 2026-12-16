@@ -1837,7 +1837,7 @@ namespace Player
             playerImg = res->dragonImg;
 
             //下・左・右・上
-            int dragonY[4] = { 0, 362, 181, 543 };
+            int dragonY[4] = { 0, 355, 181, 543 };
 
             src = ML::Box2D(
                 500 + frame * 290,
