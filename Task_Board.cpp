@@ -18,6 +18,9 @@ namespace Board
     //------------------------------------------------------------------
     bool Resource::Initialize()
     {
+        // ”wŒi‰æ‘œ
+        backImg = DG::Image::Create("./data/image/back.png");
+
         // •Ç‚Ì‰æ‘œ
         img = DG::Image::Create("./data/image/MapChip.png");
 
@@ -47,6 +50,7 @@ namespace Board
     //------------------------------------------------------------------
     bool Resource::Finalize()
     {
+        backImg.reset();
         img.reset();
         houseDown.reset();
         houseUp.reset();
@@ -563,6 +567,25 @@ namespace Board
     }
 
     //------------------------------------------------------------------
+    // ”wŒi‚Ì•`‰æ
+    //------------------------------------------------------------------
+    void Object::Back_Render()
+    {
+        if (res == nullptr || res->backImg == nullptr)
+        {
+            return;
+        }
+
+        // ‰æ–Ê‘S‘Ì‚É”wŒi‚ğ•`‰æ
+        ML::Box2D dst(0, 0, 1280, 720);
+
+        // back.png‚Ì‰æ‘œƒTƒCƒY
+        ML::Box2D src(0, 0, 1648, 928);
+
+        res->backImg->Draw(dst, src);
+    }
+
+    //------------------------------------------------------------------
     // °‚Ì•`‰æ
     //------------------------------------------------------------------
     void Object::Floor_Render()
@@ -621,7 +644,10 @@ namespace Board
             return;
         }
 
-        // °‚ğæ‚É•`‰æ
+        // ”wŒi‚ğˆê”Ôæ‚É•`‰æ
+        Back_Render();
+
+        // °‚ğ•`‰æ
         Floor_Render();
 
         //--------------------------------------------------------------

@@ -88,5 +88,12 @@ namespace Enemy
         void Speed_Update();
 
         bool gameStarted;
+
+        //オーラエフェクト関係
+        Effect00::Object::SP speedEffect;
+        Effect00::Object::SP powerEffect;
+
+        void Aura_Update();
+        void Aura_End();
     };
 }

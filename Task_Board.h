@@ -26,6 +26,9 @@ namespace Board
         static WP instance;
         static Resource::SP Create();
 
+        // ”wŒi‰æ‘œ
+        DG::Image::SP backImg;
+
         // •Ç‚Ì‰æ‘œ
         DG::Image::SP img;
 
@@ -119,6 +122,9 @@ namespace Board
 
         // ƒ[ƒvæ‚Ìæ“¾
         bool GetWarpPoint(int x, int y, int& wx, int& wy);
+
+        // ”wŒi‚Ì•`‰æ
+        void Back_Render();
 
         // °‚Ì•`‰æ
         void Floor_Render();

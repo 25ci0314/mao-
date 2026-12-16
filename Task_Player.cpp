@@ -86,6 +86,9 @@ namespace Player
         flyTimer = 0;
         flyCoolTimer = 0;
 
+        //ドラゴン飛行エフェクト
+        windEffect = nullptr;
+
         //配達時間関係
         delivering = false;
         deliveryTimer = 0;
@@ -505,7 +508,50 @@ namespace Player
     {
         return flying;
     }
+    //-------------------------------------------------------------------
+    //ドラゴン飛行エフェクトの更新
+    //-------------------------------------------------------------------
+    void Object::Wind_Update()
+    {
+        //飛行中以外はエフェクトを終了する
+        if (!IsDoragonMode() || !flying)
+        {
+            Wind_End();
+            return;
+        }
 
+        //ドラゴンの表示位置
+        float effectX = posX + 16.0f;
+        float effectY = posY + 5.0f;
+
+        //風のエフェクトを生成する
+        if (windEffect == nullptr)
+        {
+            windEffect = ge->CreateEffect(
+                12,
+                ML::Vec2(effectX, effectY)
+            );
+        }
+
+        //ドラゴンの位置に追従する
+        if (windEffect != nullptr)
+        {
+            windEffect->pos.x = effectX;
+            windEffect->pos.y = effectY;
+        }
+    }
+
+    //-------------------------------------------------------------------
+    //ドラゴン飛行エフェクトの終了
+    //-------------------------------------------------------------------
+    void Object::Wind_End()
+    {
+        if (windEffect != nullptr)
+        {
+            windEffect->Kill();
+            windEffect.reset();
+        }
+    }
     //-------------------------------------------------------------------
     //無敵時間中か
     //-------------------------------------------------------------------
@@ -569,6 +615,7 @@ namespace Player
 
         if (board == nullptr)
         {
+            Wind_End();
             return;
         }
 
@@ -577,6 +624,10 @@ namespace Player
         {
             CancelDelivery();
             packageInput = false;
+
+            //風のエフェクトを終了する
+            Wind_End();
+
             return;
         }
 
@@ -825,6 +876,9 @@ namespace Player
 
             //攻撃判定の後に配達を処理する
             UpdateDelivery();
+
+            //ドラゴン飛行エフェクトの更新
+            Wind_Update();
 
             //停止中・配達中はアニメーションを止める
             if (stopped || delivering)
@@ -1823,6 +1877,9 @@ namespace Player
     //-------------------------------------------------------------------
     bool Object::Finalize()
     {
+        //風のエフェクトを終了する
+        Wind_End();
+
         this->res.reset();
 
         return true;

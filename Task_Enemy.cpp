@@ -208,6 +208,10 @@ namespace Enemy
         // Game側で対戦モードに合わせて変更する
         aiControl = true;
 
+        // オーラエフェクトの初期化
+        speedEffect = nullptr;
+        powerEffect = nullptr;
+
         return true;
     }
 
@@ -345,6 +349,10 @@ namespace Enemy
             {
                 UpdateMotion(Motion::Idle);
             }
+            // ==============================
+            // オーラエフェクトの更新
+            // ==============================
+            Aura_Update();
         }
     }
 
@@ -585,7 +593,111 @@ namespace Enemy
 
         // 沼地による速度の減少はBChara側で行う
     }
+    // ==============================
+    // オーラエフェクトの更新
+    // ==============================
+    void Object::Aura_Update()
+    {
+        // アイテムタスクを取得
+        auto item = ge->GetTask<Item::Object>(
+            Item::defGroupName,
+            Item::defName
+        );
 
+        // アイテムタスクがない場合
+        if (item == nullptr)
+        {
+            Aura_End();
+
+            return;
+        }
+
+        // 勇者の中央座標
+        float effectX = posX + 16.0f;
+        float effectY = posY + 10.0f;
+
+        // ==============================
+        // スピードアップの青い気
+        // ==============================
+        if (item->IsSpeedUp())
+        {
+            // エフェクトが存在しない場合だけ生成する
+            if (speedEffect == nullptr)
+            {
+                speedEffect = ge->CreateEffect(
+                    10,
+                    ML::Vec2(effectX, effectY)
+                );
+            }
+
+            // 勇者の現在位置に追従させる
+            if (speedEffect != nullptr)
+            {
+                speedEffect->pos.x = effectX;
+                speedEffect->pos.y = effectY;
+            }
+        }
+        else
+        {
+            // スピードアップが終了した場合
+            if (speedEffect != nullptr)
+            {
+                speedEffect->Kill();
+                speedEffect.reset();
+            }
+        }
+
+        // ==============================
+        // 攻撃力アップの赤い気
+        // ==============================
+        if (item->IsPowerUp())
+        {
+            // エフェクトが存在しない場合だけ生成する
+            if (powerEffect == nullptr)
+            {
+                powerEffect = ge->CreateEffect(
+                    11,
+                    ML::Vec2(effectX, effectY)
+                );
+            }
+
+            // 勇者の現在位置に追従させる
+            if (powerEffect != nullptr)
+            {
+                powerEffect->pos.x = effectX;
+                powerEffect->pos.y = effectY;
+            }
+        }
+        else
+        {
+            // 攻撃力アップが終了した場合
+            if (powerEffect != nullptr)
+            {
+                powerEffect->Kill();
+                powerEffect.reset();
+            }
+        }
+    }
+
+    // ==============================
+    // オーラエフェクトの終了
+    // ==============================
+    void Object::Aura_End()
+    {
+        // 青い気を消滅させる
+        if (speedEffect != nullptr)
+        {
+            speedEffect->Kill();
+            speedEffect.reset();
+        }
+
+        // 赤い気を消滅させる
+        if (powerEffect != nullptr)
+        {
+            powerEffect->Kill();
+            powerEffect.reset();
+        }
+    }
     // ==============================
     // 勇者の描画処理
     // ==============================

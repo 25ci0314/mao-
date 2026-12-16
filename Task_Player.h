@@ -104,6 +104,12 @@ namespace Player
         void EndFly();
         bool IsFlying();
 
+        //ドラゴン飛行エフェクト
+        Effect00::Object::SP windEffect;
+
+        void Wind_Update();
+        void Wind_End();
+
         //1個目の荷物
         bool hasPackage;
         int packageValue;
