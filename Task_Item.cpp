@@ -5,6 +5,7 @@
 #include "Task_Game.h"
 #include "Task_Enemy.h"
 #include "randomLib.h"
+#include "sound.h"
 
 namespace Item
 {
@@ -99,6 +100,8 @@ namespace Item
             }
         }
 
+        se::LoadFile ("se1", "./data/sound/se/bom.wav");
+        se::LoadFile ("se2", "./data/sound/se/Timer.wav");
         return true;
     }
 
@@ -962,6 +965,7 @@ namespace Item
 
             //3ïbå„Ç…îöî≠
             bombTimer = 180;
+            se::Play ("se1");
         }
 
         //---------------------------------------------------------------
@@ -971,6 +975,7 @@ namespace Item
         {
             //3ïbä‘í‚é~
             stopTimer = 180;
+            se::Play ("se2");
         }
 
         //---------------------------------------------------------------
