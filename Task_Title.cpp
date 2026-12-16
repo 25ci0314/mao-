@@ -195,47 +195,49 @@ namespace  Title {
 			// キャンセルボタン
 			if (mPos.x >= 1180 && mPos.x <= 1280 &&
 				mPos.y >= 0 && mPos.y <= 100) {
-				se::Play("se5");
+				se::Play ("se5");
 				state = TitleState::Title;  // タイトルへ戻る
 			}
-			//タイトル状態のとき
-			if (state == TitleState::Title) {
-				// 二人対戦
-				if (mPos.x >= 260 && mPos.x <= 615 &&
-					mPos.y >= 550 && mPos.y <= 720) {
 
-					battleMode = BattleMode::TwoPlayer;
+			switch (state) {
+			case TitleState::Title:
+				//タイトル状態のとき
+				if (state == TitleState::Title) {
+					// 二人対戦
+					if (mPos.x >= 260 && mPos.x <= 615 &&
+						mPos.y >= 550 && mPos.y <= 720) {
 
-					state = TitleState::ModeSelect;//セレクト画面へ
-					se::Play("se4");
+						battleMode = BattleMode::TwoPlayer;
+
+						state = TitleState::ModeSelect;//セレクト画面へ
+						se::Play ("se4");
+					}
+
+					// CPU戦
+					if (mPos.x >= 660 && mPos.x <= 980 &&
+						mPos.y >= 550 && mPos.y <= 720) {
+
+						battleMode = BattleMode::CPU;
+						state = TitleState::ModeSelect;//セレクト画面へ
+						se::Play ("se4");
+					}
+
+					//説明画面へ
+					if (mPos.x >= 0 && mPos.x <= 350 &&
+						mPos.y >= 300 && mPos.y <= 500) {
+
+						se::Play ("se4");
+						state = TitleState::explanation0;//説明状態に
+					}
+					break;
 				}
-
-				// CPU戦
-				if (mPos.x >= 660 && mPos.x <= 980 &&
-					mPos.y >= 550 && mPos.y <= 720) {
-
-					battleMode = BattleMode::CPU;
-					state = TitleState::ModeSelect;//セレクト画面へ
-					se::Play("se4");
-				}
-
-				//説明画面へ
-				if (mPos.x >= 0 && mPos.x <= 350 &&
-					mPos.y >= 300 && mPos.y <= 500) {
-
-					se::Play("se4");
-					state = TitleState::explanation0;//説明状態に
-				}
-			}
-
-
-
-			//セレクト画面
+			case TitleState::ModeSelect:
+				//セレクト画面
 				if (state == TitleState::ModeSelect) {
 					//足
 					{
 						if (mPos.x >= 0 && mPos.x <= 426 &&
-							mPos.y >= 465 && mPos.y <= 520) {
+							mPos.y >= 400 && mPos.y <= 630) {
 							se::Play ("se4");
 							state = TitleState::confirmation;//確認画面へ
 							moveMode = MoveMode::Foot; //移動方法を足に
@@ -244,7 +246,7 @@ namespace  Title {
 					//馬
 					{
 						if (mPos.x >= 427 && mPos.x <= 852 &&
-							mPos.y >= 465 && mPos.y <= 520) {
+							mPos.y >= 400 && mPos.y <= 630) {
 							se::Play ("se4");
 							state = TitleState::confirmation;//確認画面へ
 							moveMode = MoveMode::Horse;//移動方法を馬に
@@ -253,13 +255,17 @@ namespace  Title {
 					//ドラゴン
 					{
 						if (mPos.x >= 853 && mPos.x <= 1278 &&
-							mPos.y >= 465 && mPos.y <= 520) {
+							mPos.y >= 400 && mPos.y <= 630) {
 							se::Play ("se4");
 							state = TitleState::confirmation;//確認画面へ
 							moveMode = MoveMode::Doragon;//移動方法をドラゴンに
 						}
 					}
 				}
+				break;
+			}
+		
+		
 
 
 
