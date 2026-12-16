@@ -3,6 +3,7 @@
 #include "Task_Board.h"
 #include "Task_Game.h"
 #include "Task_Item.h"
+#include "sound.h"
 #include "Task_StartTimer.h"
 
 namespace Enemy
@@ -56,6 +57,10 @@ namespace Enemy
 
         // —EÒ‚ÌUŒ‚‰æ‘œ‚ğ“Ç‚İ‚Ş
         imgAttack = DG::Image::Create("./data/image/Hero_Attack.png");
+
+        //SE
+        se::LoadFile("attack", "./data/sound/se/Œ•‚Åa‚é (1).wav");
+        se::SetVolume("attack", 100);
 
         // •às‰æ‘œ‚ª“Ç‚İ‚ß‚È‚©‚Á‚½ê‡
         if (img == nullptr)
@@ -1045,9 +1050,12 @@ namespace Enemy
         // UŒ‚‚ª“–‚½‚Á‚½ê‡
         if (hit)
         {
+            //SE@Œ•‚ğØ‚é‰¹
+            se::Play("attack");
+
             // “¯‚¶UŒ‚‚ÅÄ‚Ñ“–‚½‚ç‚È‚¢‚æ‚¤‚É‚·‚é
             attackHit = true;
-
+            
             return true;
         }
 
