@@ -268,8 +268,9 @@ namespace  Title {
 			case TitleState::explanation0:
 
 				// はい
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685){
+	
 					state = TitleState::explanation1;
 					se::Play("se5");
 				}
@@ -280,16 +281,16 @@ namespace  Title {
 			case TitleState::explanation1:
 
 				// はい
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation2;
 					se::Play("se5");
 				}
 
 				// いいえ
-				else if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				else if (mPos.x >= 310 && mPos.x <= 560 &&
+					     mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation0;
 					se::Play("se5");
@@ -300,15 +301,15 @@ namespace  Title {
 				// 説明画面3ページ
 			case TitleState::explanation2:
 				// はい
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation3;
 					se::Play("se5");
 				}
 				// いいえ
-				else if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				else if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation1;
 					se::Play("se5");
@@ -317,15 +318,15 @@ namespace  Title {
 				// 説明画面4ページ
 			case TitleState::explanation3:
 				// はい
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation4;
 					se::Play ("se5");
 				}
 				// いいえ
-				if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				else if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation2;
 					se::Play("se5");
@@ -334,15 +335,15 @@ namespace  Title {
 				// 説明画面5ページ
 			case TitleState::explanation4:
 				// はい
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation5;
 					se::Play ("se5");
 				}
 				// いいえ
-				else if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615) {
+				else if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 					state = TitleState::explanation3;
 					se::Play ("se5");
@@ -351,8 +352,8 @@ namespace  Title {
 			case TitleState::explanation5:
 			
 				// いいえ
-			 if (mPos.x >= 370 && mPos.x <= 600 &&
-				mPos.y >= 550 && mPos.y <= 615) {
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685) {
 
 				state = TitleState::explanation4;
 				se::Play ("se5");
@@ -417,7 +418,6 @@ namespace  Title {
 			//モード選択画像
 			{
 				ML::Box2D draw;
-
 				if (mPos.x >= 0 && mPos.x <= 350 &&
 					mPos.y >= 300 && mPos.y <= 500) {
 					draw = ML::Box2D(-10, 290, 370, 220);
@@ -669,8 +669,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D(585, 540, 280, 150);
@@ -718,8 +718,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D(585, 540, 280, 150);
@@ -738,8 +738,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D(285, 540, 280, 150);
@@ -786,8 +786,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D(585, 540, 280, 150);
@@ -806,8 +806,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D(285, 540, 280, 150);
@@ -853,8 +853,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D (585, 540, 280, 150);
@@ -873,8 +873,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D(285, 540, 280, 150);
@@ -921,8 +921,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 670 && mPos.x <= 890 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D (585, 540, 280, 150);
@@ -941,8 +941,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D (285, 540, 280, 150);
@@ -990,8 +990,8 @@ namespace  Title {
 			{
 				ML::Box2D draw;
 
-				if (mPos.x >= 370 && mPos.x <= 600 &&
-					mPos.y >= 550 && mPos.y <= 615)
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 550 && mPos.y <= 685)
 					// 大きくする
 				{
 					draw = ML::Box2D (285, 540, 280, 150);
