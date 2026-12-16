@@ -182,7 +182,7 @@ namespace Player
             //‰×•¨‚ğ2ŒÂ‚Á‚Ä‚¢‚éê‡
             if (hasPackage && hasPackage2)
             {
-                speed = 2.0f;
+                speed = 1.7f;
             }
             else if (hasPackage)
             {
@@ -193,7 +193,7 @@ namespace Player
                 speed = 3.4f;
             }
         }
-        if (IsDoragonMode())
+        else if (IsDoragonMode())
         {
             speed = 3.0f;
         }
