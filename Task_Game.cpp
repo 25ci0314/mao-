@@ -64,6 +64,12 @@ namespace Game
         );
         bgm::VolumeControl("normal_bgm", 97);
 
+        bgm::LoadFile(
+            "saisyu_bgm",
+            "./data/sound/bgm/“V‘‚Æ’n–.mp3"
+        );
+        bgm::VolumeControl("saisyu_bgm", 100);
+
         //this->imgSU = DG::Image::Create("./data/image/”•¶Žš‘fÞ02.png");
 
         return true;
@@ -327,7 +333,9 @@ namespace Game
         ge->KillAll_G("–{•Ò");
         ge->KillAll_G("UI");
 
+   
         bgm::Stop("normal_bgm");
+        bgm::Stop("saisyu_bgm");
 
         if (!ge->QuitFlag() && this->nextTaskCreate)
         {
@@ -411,6 +419,12 @@ namespace Game
         //---------------------------------------------------------------
 
         CheckWinner();
+
+        //--------------------------------------------------------------
+        if (this->time <= 60 * 30) {
+            bgm::Stop("normal_bgm");
+            bgm::Play("saisyu_bgm");
+        }
     }
 
     //-------------------------------------------------------------------
