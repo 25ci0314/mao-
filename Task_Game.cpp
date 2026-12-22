@@ -287,6 +287,42 @@ namespace Game
     //-------------------------------------------------------------------
     bool Object::Finalize()
     {
+
+        //---------------------------------------------------------------
+        //エフェクトの終了処理
+        //---------------------------------------------------------------
+
+        //勇者タスクを取得
+        auto enemy = ge->GetTask<Enemy::Object>(
+            Enemy::defGroupName,
+            Enemy::defName
+        );
+
+        //勇者の青い気と赤い気を消す
+        if (enemy != nullptr)
+        {
+            enemy->Aura_End();
+        }
+
+        //魔王プレイヤーを取得
+        auto player = ge->GetTask<Player::Object>(
+            Player::defGroupName,
+            Player::defName
+        );
+
+        //ドラゴンの風を消す
+        if (player != nullptr)
+        {
+            player->Wind_End();
+        }
+
+        //通常の勝敗確定を経由せず終了した場合
+        if (!gameEnd)
+        {
+            ge->KillAll_G("effect");
+        }
+
+
         //★データ＆タスク解放
         ge->KillAll_G("本編");
         ge->KillAll_G("UI");
@@ -466,6 +502,37 @@ namespace Game
 
         //ゲーム終了フラグを有効にする
         gameEnd = true;
+
+        //---------------------------------------------------------------
+        //エフェクトの終了処理
+        //---------------------------------------------------------------
+
+        //勇者タスクを取得
+        auto enemy = ge->GetTask<Enemy::Object>(
+            Enemy::defGroupName,
+            Enemy::defName
+        );
+
+        //勇者の青い気と赤い気を消す
+        if (enemy != nullptr)
+        {
+            enemy->Aura_End();
+        }
+
+        //魔王プレイヤーを取得
+        auto player = ge->GetTask<Player::Object>(
+            Player::defGroupName,
+            Player::defName
+        );
+
+        //ドラゴンの風を消す
+        if (player != nullptr)
+        {
+            player->Wind_End();
+        }
+
+        //残っているエフェクトをすべて消す
+        ge->KillAll_G("effect");
 
         //---------------------------------------------------------------
         //勝敗を保存
