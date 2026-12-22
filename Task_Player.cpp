@@ -186,7 +186,7 @@ namespace Player
             }
             else if (hasPackage)
             {
-                speed = 2.4;
+                speed = 2.6;
             }
             else
             {
@@ -1544,7 +1544,7 @@ namespace Player
         }
 
         //’ÊíUŒ‚‚Ìƒ_ƒ[ƒW
-        int damage = 500;
+        int damage = 750;
 
         //UŒ‚—Íã¸’†
         if (powerUp)
