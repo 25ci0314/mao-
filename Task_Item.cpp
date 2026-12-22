@@ -102,6 +102,7 @@ namespace Item
 
         se::LoadFile ("se1", "./data/sound/se/bom.wav");
         se::LoadFile ("se2", "./data/sound/se/Timer.wav");
+        se::LoadFile ("se6", "./data/sound/se/game_buff.wav");
         return true;
     }
 
@@ -989,6 +990,7 @@ namespace Item
         {
             //10•bŠÔ‘¬“xã¸
             speedTimer = 600;
+            se::Play ("se6");
         }
 
         //---------------------------------------------------------------
@@ -998,6 +1000,7 @@ namespace Item
         {
             //10•bŠÔUŒ‚—Íã¸
             powerTimer = 600;
+            se::Play ("se6");
         }
 
         //ƒAƒCƒeƒ€‚ğÁ”ï
