@@ -37,8 +37,9 @@ namespace  Title
 		DG::Image::SP	setumei1;//説明画像2ページ
 		DG::Image::SP	setumei2;//説明画像3ページ
 		DG::Image::SP	setumei3;//説明画像4ページ
-		DG::Image::SP	setumei4;//説明画像4ページ
-		DG::Image::SP	setumei5;//説明画像4ページ
+		DG::Image::SP	setumei4;//説明画像5ページ
+		DG::Image::SP	setumei5;//説明画像6ページ
+		DG::Image::SP	setumei6;//説明画像7ページ
 		DG::Image::SP	foot;//足
 		DG::Image::SP	horse;//馬
 		DG::Image::SP	doragon;//ドラゴン
@@ -52,7 +53,8 @@ namespace  Title
 		DG::Image::SP	pageback;//前のページへ
 		DG::Image::SP	pagemoveon;// 次のページへ
 		DG::Image::SP	erabe;//能力を選ばせる
-		DG::Image::SP	GB;//緑背景画像
+		DG::Image::SP	GB;//魔王説明背景画像
+		DG::Image::SP	GB1;//勇者説明背景画像
 	};
 	//-------------------------------------------------------------------
 	class  Object : public  BTask

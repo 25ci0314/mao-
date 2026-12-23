@@ -31,6 +31,7 @@ namespace  Title {
 		explanation3,//説明ページ4
 		explanation4,//説明ページ5
 		explanation5,//説明ページ6
+		explanation6,//説明ページ7
 	};
 
 	TitleState state = TitleState::Title;
@@ -75,9 +76,10 @@ namespace  Title {
 		this->setumei0 = DG::Image::Create("./data/image/魔王城の借用書騒動.png");//説明画像1ページ
 		this->setumei1 = DG::Image::Create("./data/image/setumei.png");//説明画像2ページ
 		this->setumei2 = DG::Image::Create("./data/image/setumei01.png");//説明画像3ページ
-		this->setumei3 = DG::Image::Create("./data/image/setumei02.png");//説明画像3ページ
-		this->setumei4 = DG::Image::Create ("./data/image/setumei03.png");//説明画像3ページ
-		this->setumei5 = DG::Image::Create ("./data/image/setumei04.png");//説明画像3ページ
+		this->setumei3 = DG::Image::Create("./data/image/setumei02.png");//説明画像4ページ
+		this->setumei4 = DG::Image::Create ("./data/image/setumei03.png");//説明画像5ページ
+		this->setumei5 = DG::Image::Create ("./data/image/setumei04.png");//説明画像6ページ
+		this->setumei6 = DG::Image::Create ("./data/image/setumei05.png");//説明画像7ページ
 		this->foot = DG::Image::Create("./data/image/foot.png");//足
 		this->horse = DG::Image::Create("./data/image/horse.png");//馬
 		this->doragon = DG::Image::Create("./data/image/doragon.png");//ドラゴン
@@ -85,7 +87,8 @@ namespace  Title {
 		this->pageback = DG::Image::Create("./data/image/pageback.png");//前のページへ
 		this->pagemoveon = DG::Image::Create("./data/image/pagemoveon.png");//次のページへ
 		this->erabe = DG::Image::Create("./data/image/選べ!.png");//選べ！
-		this->GB = DG::Image::Create("./data/image/GB.png");//背景画像
+		this->GB = DG::Image::Create("./data/image/GB.png");//魔王説明背景画像
+		this->GB1 = DG::Image::Create ("./data/image/GB1.png");//魔王説明背景画像
 		return true;
 	}
 	//-------------------------------------------------------------------
@@ -107,6 +110,7 @@ namespace  Title {
 		this->setumei3.reset();
 		this->setumei4.reset ();
 		this->setumei5.reset ();
+		this->setumei6.reset ();
 		this->foot.reset();
 		this->horse.reset();
 		this->doragon.reset();
@@ -115,6 +119,7 @@ namespace  Title {
 		this->pagemoveon.reset();
 		this->erabe.reset();
 		this->GB.reset();
+		this->GB1.reset ();
 
 		return true;
 	}
@@ -355,14 +360,32 @@ namespace  Title {
 					se::Play ("se5");
 				}
 				break;
+				// 説明画面6ページ
 			case TitleState::explanation5:
-			
+				// はい
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 550 && mPos.y <= 685) {
+
+					state = TitleState::explanation6;
+					se::Play ("se5");
+				}
 				// いいえ
 				if (mPos.x >= 310 && mPos.x <= 560 &&
 					mPos.y >= 570 && mPos.y <= 695) {
 
 				state = TitleState::explanation4;
 				se::Play ("se5");
+				}
+				break;
+				// 説明画面7ページ
+			case TitleState::explanation6:
+			
+				// いいえ
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 570 && mPos.y <= 695) {
+
+					state = TitleState::explanation5;
+					se::Play ("se5");
 				}
 				break;
 			}
@@ -979,7 +1002,7 @@ namespace  Title {
 				ML::Box2D  src (0, 0, 1536, 1024);
 
 				draw.Offset (0, 0);
-				this->res->GB->Draw (draw, src);
+				this->res->GB1->Draw (draw, src);
 			}
 			//説明画面
 			{
@@ -990,8 +1013,72 @@ namespace  Title {
 				this->res->setumei5->Draw (draw, src);
 			}
 
-		
+			// はい画像
+			{
+				ML::Box2D draw;
 
+				if (mPos.x >= 610 && mPos.x <= 850 &&
+					mPos.y >= 570 && mPos.y <= 695)
+					// 大きくする
+				{
+					draw = ML::Box2D (585, 560, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (600, 570, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 447, 447);
+				this->res->pagemoveon->Draw (draw, src);
+			}
+
+			// いいえ画像
+			{
+				ML::Box2D draw;
+
+				if (mPos.x >= 310 && mPos.x <= 560 &&
+					mPos.y >= 570 && mPos.y <= 695)
+					// 大きくする
+				{
+					draw = ML::Box2D (285, 560, 280, 150);
+				}
+				else
+					// 通常サイズ
+				{
+					draw = ML::Box2D (300, 570, 250, 120);
+				}
+
+				ML::Box2D src (0, 0, 1300, 1300);
+				this->res->pageback->Draw (draw, src);
+			}
+			//キャンセル画像
+			{
+				ML::Box2D  draw (1180, 0, 100, 100);
+				ML::Box2D  src (0, 0, 1200, 1200);
+
+				draw.Offset (0, 0);
+				this->res->kyanseru->Draw (draw, src);
+			}
+		}
+		//説明画面7ページ
+		if (state == TitleState::explanation6) {
+			//緑背景
+			{
+				ML::Box2D  draw (0, 0, 1280, 780);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->GB1->Draw (draw, src);
+			}
+			//説明画面
+			{
+				ML::Box2D  draw (200, 0, 780, 560);
+				ML::Box2D  src (0, 0, 1536, 1024);
+
+				draw.Offset (0, 0);
+				this->res->setumei6->Draw (draw, src);
+			}
 			// いいえ画像
 			{
 				ML::Box2D draw;
